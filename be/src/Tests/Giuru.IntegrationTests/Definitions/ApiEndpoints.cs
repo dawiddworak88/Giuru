@@ -8,6 +8,7 @@
         public const string GetDiscountCodeApiEndpoint = "Clients/DiscountCodesApi/GetById";
         public const string DeleteDiscountCodeApiEndpoint = "Clients/DiscountCodesApi/Delete";
         public const string GetClientsApiEndpoint = "Clients/ClientsApi/Get";
+        public const string GetPricePreviewApiEndpoint = "Clients/PricePreviewApi/Get";
         public const string ProductsApiEndpoint = "Products/ProductsApi";
         public const string GetProductsApiEndpoint = "Products/ProductsApi/Get";
         public const string BasketApiEndpoint = "Orders/BasketsApi";

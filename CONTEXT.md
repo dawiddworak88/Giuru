@@ -26,6 +26,10 @@ The external pricing engine that computes every price Giuru shows or stores, inc
 **Price Driver**:
 A named attribute of the product or the Client sent to Grula to determine a price.
 
+**Price Preview**:
+The prices Grula would give one chosen Client for the Seller's products on a given date, shown to the Seller for checking; never stored and never applied to a Basket.
+_Avoid_: Price list, client prices, price simulation
+
 **Discount Code**:
 A code issued by the Seller that a Client can apply to its Basket; Giuru decides who may use it, Grula decides what discount it gives.
 _Avoid_: Coupon, promo code, voucher
