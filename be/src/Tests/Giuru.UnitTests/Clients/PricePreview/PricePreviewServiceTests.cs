@@ -90,7 +90,7 @@ namespace Giuru.UnitTests.Clients.PricePreview
             var result = await GetAsync(pageIndex: pageIndex, itemsPerPage: itemsPerPage);
 
             await _productsRepository.Received(1).GetProductsAsync(
-                Token, Language, null, null, OrganisationId, expectedPageIndex, expectedItemsPerPage, null);
+                Token, Language, null, true, OrganisationId, expectedPageIndex, expectedItemsPerPage, null);
             Assert.Equal(expectedItemsPerPage, result.PagedItems.PageSize);
         }
 
@@ -181,14 +181,14 @@ namespace Giuru.UnitTests.Clients.PricePreview
         }
 
         [Fact]
-        public async Task GetAsync_PassesSearchPagingAndTotalThrough()
+        public async Task GetAsync_ListsVariantsOnlyAndPassesSearchPagingAndTotalThrough()
         {
             SetUpProducts(total: 51, CreateProduct());
 
             var result = await GetAsync(searchTerm: "sofa", pageIndex: 2);
 
             await _productsRepository.Received(1).GetProductsAsync(
-                Token, Language, "sofa", null, OrganisationId, 2, Constants.DefaultItemsPerPage, null);
+                Token, Language, "sofa", true, OrganisationId, 2, Constants.DefaultItemsPerPage, null);
             Assert.Equal(51, result.PagedItems.Total);
             Assert.Equal(Constants.DefaultItemsPerPage, result.PagedItems.PageSize);
             Assert.Equal(3, result.PagedItems.PageCount);

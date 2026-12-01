@@ -1,0 +1,32 @@
+.price-preview {
+
+    @media only screen and (max-width: $tablet) {
+        margin-top: 1.5rem;
+    }
+
+    &__search {
+        margin: 3rem 0 3rem 0;
+
+        button {
+            margin-left: 1.5rem;
+        }
+    }
+
+    &__search-field {
+        width: 40%;
+    }
+
+    &__table {
+        th {
+            font-weight: bold;
+        }
+    }
+
+    &__image {
+        max-width: 100px;
+    }
+
+    &__pagination {
+        margin: 1rem 0 3rem 0;
+    }
+}

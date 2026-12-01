@@ -30,6 +30,7 @@ import ClientGroupPage from "../../src/areas/Clients/pages/ClientGroupPage/Clien
 import ClientGroupsPage from "../../src/areas/Clients/pages/ClientGroupsPage/ClientGroupsPage";
 import DiscountCodesPage from "../../src/areas/Clients/pages/DiscountCodesPage/DiscountCodesPage";
 import DiscountCodePage from "../../src/areas/Clients/pages/DiscountCodePage/DiscountCodePage";
+import PricePreviewPage from "../../src/areas/Clients/pages/PricePreviewPage/PricePreviewPage";
 import NewsPage from "../../src/areas/News/pages/NewsPage/NewsPage";
 import NewsItemPage from "../../src/areas/News/pages/NewsItemPage/NewsItemPage";
 import NewsCategoriesPage from "../../src/areas/News/pages/CategoriesPage/CategoriesPage";
@@ -100,6 +101,7 @@ const Components = {
 	ClientGroupsPage,
 	DiscountCodesPage,
 	DiscountCodePage,
+	PricePreviewPage,
 	NewsPage,
 	NewsItemPage,
 	NewsCategoriesPage,

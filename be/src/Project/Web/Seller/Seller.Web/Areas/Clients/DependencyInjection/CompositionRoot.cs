@@ -57,6 +57,9 @@ namespace Seller.Web.Areas.Clients.DependencyInjection
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, DiscountCodePageViewModel>, DiscountCodePageModelBuilder>();
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, DiscountCodeFormViewModel>, DiscountCodeFormModelBuilder>();
 
+            services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, PricePreviewPageViewModel>, PricePreviewPageModelBuilder>();
+            services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, PricePreviewViewModel>, PricePreviewModelBuilder>();
+
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, CatalogViewModel<ClientRole>>, ClientRolesPageCatalogModelBuilder>();
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, ClientRolesPageViewModel>, ClientRolesPageModelBuilder>();
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, ClientRolePageViewModel>, ClientRolePageModelBuilder>();

@@ -220,7 +220,7 @@ namespace Seller.Web.Shared.ModelBuilders.MenuTiles
 
             if (_options.Value.IsGrulaConfigured)
             {
-                // Discount Codes only matter while Grula prices the Orders, so the tile follows the same gate.
+                // Discount Codes and the Price Preview only matter while Grula prices the Orders, so both tiles follow the same gate.
                 var discountCodesTile = new MenuTileViewModel
                 {
                     Icon = IconsConstants.DiscountCode,
@@ -228,8 +228,15 @@ namespace Seller.Web.Shared.ModelBuilders.MenuTiles
                     Url = _linkGenerator.GetPathByAction("Index", "DiscountCodes", new { Area = "Clients", culture = CultureInfo.CurrentUICulture.Name })
                 };
 
+                var pricePreviewTile = new MenuTileViewModel
+                {
+                    Icon = IconsConstants.PricePreview,
+                    Title = _clientLocalizer.GetString("PricePreview"),
+                    Url = _linkGenerator.GetPathByAction("Index", "PricePreview", new { Area = "Clients", culture = CultureInfo.CurrentUICulture.Name })
+                };
+
                 var tiles = viewModel.Tiles.ToList();
-                tiles.Insert(tiles.IndexOf(ordersTile) + 1, discountCodesTile);
+                tiles.InsertRange(tiles.IndexOf(ordersTile) + 1, new[] { discountCodesTile, pricePreviewTile });
                 viewModel.Tiles = tiles;
             }
 
