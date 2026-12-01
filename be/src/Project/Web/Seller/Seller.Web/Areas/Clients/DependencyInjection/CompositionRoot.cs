@@ -18,6 +18,7 @@ using Seller.Web.Areas.Clients.Repositories.FieldValues;
 using Seller.Web.Areas.Clients.Repositories.Approvals;
 using Seller.Web.Areas.Clients.Repositories.ClientTeamMembers;
 using Seller.Web.Areas.Clients.Repositories.DiscountCodes;
+using Seller.Web.Areas.Clients.Services.PricePreview;
 
 namespace Seller.Web.Areas.Clients.DependencyInjection
 {
@@ -38,6 +39,8 @@ namespace Seller.Web.Areas.Clients.DependencyInjection
 
             services.AddScoped<IDiscountCodesRepository, DiscountCodesRepository>();
             services.AddScoped<IDiscountCodeEligibilityRepository, DiscountCodeEligibilityRepository>();
+
+            services.AddScoped<IPricePreviewService, PricePreviewService>();
 
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, CatalogViewModel<Client>>, ClientsPageCatalogModelBuilder>();
             services.AddScoped<IAsyncComponentModelBuilder<ComponentModelBase, ClientsPageViewModel>, ClientsPageModelBuilder>();
