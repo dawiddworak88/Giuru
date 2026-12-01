@@ -12,6 +12,7 @@ namespace Seller.Web.Areas.Clients.Services.PricePreview
             Guid? organisationId,
             Guid clientId,
             string searchTerm,
+            Guid? categoryId,
             bool isOutlet,
             DateOnly? pricingDate,
             int pageIndex,

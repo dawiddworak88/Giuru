@@ -35,6 +35,7 @@ namespace Seller.Web.Areas.Clients.ApiControllers
         public async Task<IActionResult> Get(
             Guid? clientId,
             string searchTerm,
+            Guid? categoryId,
             bool isOutlet,
             DateOnly? pricingDate,
             int pageIndex,
@@ -57,6 +58,7 @@ namespace Seller.Web.Areas.Clients.ApiControllers
                 GuidHelper.ParseNullable((User.Identity as ClaimsIdentity).Claims.FirstOrDefault(x => x.Type == AccountConstants.Claims.OrganisationIdClaim)?.Value),
                 clientId.Value,
                 searchTerm,
+                categoryId,
                 isOutlet,
                 pricingDate,
                 pageIndex,

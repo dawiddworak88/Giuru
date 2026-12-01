@@ -7,11 +7,19 @@ namespace Seller.Web.Areas.Clients.ViewModels
     {
         public string Title { get; set; }
         public IEnumerable<ListItemViewModel> Clients { get; set; } = new List<ListItemViewModel>();
+        public IEnumerable<ListItemViewModel> Categories { get; set; } = new List<ListItemViewModel>();
         public string SearchApiUrl { get; set; }
         public int DefaultItemsPerPage { get; set; }
         public string ClientLabel { get; set; }
         public string SelectClientLabel { get; set; }
         public string SearchLabel { get; set; }
+        public string PriceTypeLabel { get; set; }
+        public string RegularLabel { get; set; }
+        public string OutletLabel { get; set; }
+        public string PricingDateLabel { get; set; }
+        public string PricingDateHelperText { get; set; }
+        public string CategoryLabel { get; set; }
+        public string AllCategoriesLabel { get; set; }
         public string ImageLabel { get; set; }
         public string NameLabel { get; set; }
         public string SkuLabel { get; set; }

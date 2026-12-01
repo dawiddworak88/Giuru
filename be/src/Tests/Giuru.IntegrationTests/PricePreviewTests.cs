@@ -49,6 +49,17 @@ namespace Giuru.IntegrationTests
                     Assert.Null(item.CurrencyCode);
                 });
 
+                // The products' own category narrows the list as before and names each item; another one empties it.
+                var byCategory = await GetAsync(clientId, prefix, Products.Lamica.CategoryId);
+
+                Assert.Equal(2, byCategory.PagedItems.Total);
+                Assert.All(byCategory.PagedItems.Data, item => Assert.False(string.IsNullOrWhiteSpace(item.CategoryName)));
+
+                var byOtherCategory = await GetAsync(clientId, prefix, Guid.NewGuid());
+
+                Assert.Equal(0, byOtherCategory.PagedItems.Total);
+                Assert.Empty(byOtherCategory.PagedItems.Data);
+
                 var bySku = await GetAsync(clientId, firstSku);
 
                 Assert.Equal(1, bySku.PagedItems.Total);
@@ -104,10 +115,12 @@ namespace Giuru.IntegrationTests
             });
         }
 
-        private async Task<PricePreviewResponseModel> GetAsync(Guid clientId, string searchTerm)
+        private async Task<PricePreviewResponseModel> GetAsync(Guid clientId, string searchTerm, Guid? categoryId = null)
         {
+            var categoryQuery = categoryId.HasValue ? $"&categoryId={categoryId}" : string.Empty;
+
             return await _apiFixture.SellerWebClient.GetAsync<PricePreviewResponseModel>(
-                $"{ApiEndpoints.GetPricePreviewApiEndpoint}?clientId={clientId}&searchTerm={searchTerm}&isOutlet=false");
+                $"{ApiEndpoints.GetPricePreviewApiEndpoint}?clientId={clientId}&searchTerm={searchTerm}&isOutlet=false{categoryQuery}");
         }
     }
 }

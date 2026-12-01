@@ -1,10 +1,14 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { toast } from "react-toastify";
+import moment from "moment";
 import {
-    Autocomplete, Button, CircularProgress, Paper, Table, TableBody, TableCell,
+    Autocomplete, Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Table, TableBody, TableCell,
     TableContainer, TableHead, TablePagination, TableRow, TextField
 } from "@mui/material";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 import { Context } from "../../../../shared/stores/Store";
 import KeyConstants from "../../../../shared/constants/KeyConstants";
 import QueryStringSerializer from "../../../../shared/helpers/serializers/QueryStringSerializer";
@@ -13,8 +17,11 @@ import AuthenticationHelper from "../../../../shared/helpers/globals/Authenticat
 const PricePreview = (props) => {
     const [state, dispatch] = useContext(Context);
     const [client, setClient] = useState(null);
+    const [category, setCategory] = useState(null);
+    const [isOutlet, setIsOutlet] = useState(false);
+    const [pricingDate, setPricingDate] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
-    // Null until the picked Client's first answer arrives, so nobody else's prices are ever shown for them.
+    // Null until the answer for the picked Client and filters arrives, so prices for other conditions are never shown.
     const [preview, setPreview] = useState(null);
     const requestRef = useRef(null);
 
@@ -27,7 +34,11 @@ const PricePreview = (props) => {
 
     useEffect(() => abortRequest, []);
 
-    const fetchPrices = (clientId, newPage) => {
+    // The filters are passed in rather than read from state: setState is asynchronous, so a handler that
+    // sets a filter and then fetches would otherwise send the old value.
+    const currentFilters = (changes) => ({ clientId: client?.id, category, isOutlet, pricingDate, ...changes });
+
+    const fetchPrices = (filters, newPage) => {
         // Only the latest request may update the page, otherwise a slow answer could bring back stale prices.
         abortRequest();
 
@@ -37,7 +48,8 @@ const PricePreview = (props) => {
         dispatch({ type: "SET_IS_LOADING", payload: true });
 
         const searchParameters = {
-            clientId,
+            clientId: filters.clientId,
+            isOutlet: filters.isOutlet,
             pageIndex: newPage + 1,
             itemsPerPage: props.defaultItemsPerPage
         };
@@ -45,6 +57,15 @@ const PricePreview = (props) => {
         // The serializer sends every property verbatim, so an empty one must not be there at all.
         if (searchTerm) {
             searchParameters.searchTerm = searchTerm;
+        }
+
+        if (filters.category) {
+            searchParameters.categoryId = filters.category.id;
+        }
+
+        if (filters.pricingDate) {
+            // The calendar date the user picked, without a timezone shift.
+            searchParameters.pricingDate = filters.pricingDate.format("YYYY-MM-DD");
         }
 
         const requestOptions = {
@@ -96,15 +117,46 @@ const PricePreview = (props) => {
         setPreview(null);
 
         if (newClient) {
-            fetchPrices(newClient.id, 0);
+            fetchPrices(currentFilters({ clientId: newClient.id }), 0);
         } else {
             abortRequest();
             dispatch({ type: "SET_IS_LOADING", payload: false });
         }
     };
 
+    // Like a Client change, a filter change drops the shown list first: otherwise, while loading or after a
+    // failed request, prices from the previous price type or date would be shown under the new one.
+    const reloadWithFilter = (changes) => {
+        if (client) {
+            setPreview(null);
+            fetchPrices(currentFilters(changes), 0);
+        }
+    };
+
+    const handleCategoryChange = (event, newCategory) => {
+        setCategory(newCategory);
+        reloadWithFilter({ category: newCategory });
+    };
+
+    const handlePriceTypeChange = (event) => {
+        const newIsOutlet = event.target.value === "outlet";
+
+        setIsOutlet(newIsOutlet);
+        reloadWithFilter({ isOutlet: newIsOutlet });
+    };
+
+    const handlePricingDateChange = (date) => {
+        // Half-typed input arrives as an invalid date and must not trigger a request.
+        if (date !== null && !(moment.isMoment(date) && date.isValid())) {
+            return;
+        }
+
+        setPricingDate(date);
+        reloadWithFilter({ pricingDate: date });
+    };
+
     const search = () => {
-        fetchPrices(client.id, 0);
+        fetchPrices(currentFilters(), 0);
     };
 
     const handleSearchTermKeyDown = (event) => {
@@ -114,7 +166,7 @@ const PricePreview = (props) => {
     };
 
     const handleChangePage = (event, newPage) => {
-        fetchPrices(client.id, newPage);
+        fetchPrices(currentFilters(), newPage);
     };
 
     // A price of 0 is a price, so only a missing one reads as "No price".
@@ -159,6 +211,7 @@ const PricePreview = (props) => {
                                     <TableCell>{props.imageLabel}</TableCell>
                                     <TableCell>{props.nameLabel}</TableCell>
                                     <TableCell>{props.skuLabel}</TableCell>
+                                    <TableCell>{props.categoryLabel}</TableCell>
                                     <TableCell>{props.priceLabel}</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -172,6 +225,7 @@ const PricePreview = (props) => {
                                         </TableCell>
                                         <TableCell>{item.name}</TableCell>
                                         <TableCell>{item.sku}</TableCell>
+                                        <TableCell>{item.categoryName}</TableCell>
                                         <TableCell>{formatPrice(item)}</TableCell>
                                     </TableRow>
                                 )}
@@ -199,7 +253,7 @@ const PricePreview = (props) => {
         <section className="section section-small-padding price-preview">
             <h1 className="subtitle is-4">{props.title}</h1>
             <div className="columns is-desktop">
-                <div className="column is-one-third-desktop">
+                <div className="column is-one-quarter-desktop">
                     <Autocomplete
                         options={props.clients}
                         getOptionLabel={(option) => option.name}
@@ -212,6 +266,52 @@ const PricePreview = (props) => {
                         onChange={handleClientChange}
                         renderInput={(params) => <TextField {...params} label={props.clientLabel} placeholder={props.selectClientLabel} variant="standard" />}
                     />
+                </div>
+                <div className="column is-one-quarter-desktop">
+                    <Autocomplete
+                        options={props.categories}
+                        getOptionLabel={(option) => option.name}
+                        getOptionKey={(option) => option.id}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                        id="category"
+                        fullWidth={true}
+                        value={category}
+                        onChange={handleCategoryChange}
+                        disabled={!client}
+                        renderInput={(params) => <TextField {...params} label={props.categoryLabel} placeholder={props.allCategoriesLabel} variant="standard" />}
+                    />
+                </div>
+                <div className="column is-one-quarter-desktop">
+                    <FormControl fullWidth={true} variant="standard">
+                        <InputLabel id="priceType-label">{props.priceTypeLabel}</InputLabel>
+                        <Select
+                            labelId="priceType-label"
+                            id="priceType"
+                            name="priceType"
+                            value={isOutlet ? "outlet" : "regular"}
+                            onChange={handlePriceTypeChange}>
+                            <MenuItem value="regular">{props.regularLabel}</MenuItem>
+                            <MenuItem value="outlet">{props.outletLabel}</MenuItem>
+                        </Select>
+                    </FormControl>
+                </div>
+                <div className="column is-one-quarter-desktop">
+                    <LocalizationProvider dateAdapter={AdapterMoment}>
+                        <DatePicker
+                            label={props.pricingDateLabel}
+                            value={pricingDate}
+                            onChange={handlePricingDateChange}
+                            slotProps={{
+                                field: { clearable: true },
+                                actionBar: { actions: ["clear"] },
+                                textField: {
+                                    id: "pricingDate",
+                                    variant: "standard",
+                                    fullWidth: true,
+                                    helperText: props.pricingDateHelperText
+                                }
+                            }} />
+                    </LocalizationProvider>
                 </div>
             </div>
             <div className="price-preview__search is-flex-centered">
@@ -240,11 +340,19 @@ const PricePreview = (props) => {
 PricePreview.propTypes = {
     title: PropTypes.string.isRequired,
     clients: PropTypes.array.isRequired,
+    categories: PropTypes.array.isRequired,
     searchApiUrl: PropTypes.string.isRequired,
     defaultItemsPerPage: PropTypes.number.isRequired,
     clientLabel: PropTypes.string.isRequired,
     selectClientLabel: PropTypes.string.isRequired,
     searchLabel: PropTypes.string.isRequired,
+    priceTypeLabel: PropTypes.string.isRequired,
+    regularLabel: PropTypes.string.isRequired,
+    outletLabel: PropTypes.string.isRequired,
+    pricingDateLabel: PropTypes.string.isRequired,
+    pricingDateHelperText: PropTypes.string.isRequired,
+    categoryLabel: PropTypes.string.isRequired,
+    allCategoriesLabel: PropTypes.string.isRequired,
     imageLabel: PropTypes.string.isRequired,
     nameLabel: PropTypes.string.isRequired,
     skuLabel: PropTypes.string.isRequired,

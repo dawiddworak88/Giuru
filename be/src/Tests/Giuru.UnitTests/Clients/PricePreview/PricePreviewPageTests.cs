@@ -15,6 +15,8 @@ using NSubstitute;
 using Seller.Web.Areas.Clients.Controllers;
 using Seller.Web.Areas.Clients.ModelBuilders;
 using Seller.Web.Areas.Clients.ViewModels;
+using Seller.Web.Areas.Products.DomainModels;
+using Seller.Web.Areas.Products.Repositories;
 using Seller.Web.Shared.Configurations;
 using Seller.Web.Shared.ModelBuilders.DrawerMenu;
 using Seller.Web.Shared.ModelBuilders.MenuTiles;
@@ -108,6 +110,46 @@ namespace Giuru.UnitTests.Clients.PricePreview
         }
 
         [Fact]
+        public async Task PricePreview_OffersLeafCategoriesOrderedByLevelThenName()
+        {
+            var categoriesRepository = Substitute.For<ICategoriesRepository>();
+            categoriesRepository.GetAllCategoriesAsync("token", "en", true, nameof(Category.Level)).Returns(new[]
+            {
+                new Category { Id = Guid.NewGuid(), Name = "Zebra", Level = 1 },
+                new Category { Id = Guid.NewGuid(), Name = "Beta", Level = 2 },
+                new Category { Id = Guid.NewGuid(), Name = "Alpha", Level = 2 },
+                new Category { Id = Guid.NewGuid(), Name = "Root", Level = 0 }
+            });
+
+            var viewModel = await BuildPricePreviewAsync(Substitute.For<IClientsRepository>(), Substitute.For<LinkGenerator>(), categoriesRepository);
+
+            Assert.Equal(new[] { "Root", "Zebra", "Alpha", "Beta" }, viewModel.Categories.Select(x => x.Name));
+            await categoriesRepository.Received(1).GetAllCategoriesAsync("token", "en", true, nameof(Category.Level));
+        }
+
+        [Fact]
+        public async Task PricePreview_WhenThereAreNoCategories_OffersNone()
+        {
+            var viewModel = await BuildPricePreviewAsync(Substitute.For<IClientsRepository>(), Substitute.For<LinkGenerator>());
+
+            Assert.Empty(viewModel.Categories);
+        }
+
+        [Fact]
+        public async Task PricePreview_CarriesTheFilterLabels()
+        {
+            var viewModel = await BuildPricePreviewAsync(Substitute.For<IClientsRepository>(), Substitute.For<LinkGenerator>());
+
+            Assert.Equal("Price type", viewModel.PriceTypeLabel);
+            Assert.Equal("Regular", viewModel.RegularLabel);
+            Assert.Equal("Outlet", viewModel.OutletLabel);
+            Assert.Equal("Pricing date", viewModel.PricingDateLabel);
+            Assert.Equal("Leave empty for the current price", viewModel.PricingDateHelperText);
+            Assert.Equal("Category", viewModel.CategoryLabel);
+            Assert.Equal("All categories", viewModel.AllCategoriesLabel);
+        }
+
+        [Fact]
         public async Task PricePreview_SearchesThroughThePricePreviewApi()
         {
             var linkGenerator = Substitute.For<LinkGenerator>();
@@ -131,12 +173,14 @@ namespace Giuru.UnitTests.Clients.PricePreview
                 && Equals(address.ExplicitValues["Area"], "Clients");
         }
 
-        private static Task<PricePreviewViewModel> BuildPricePreviewAsync(IClientsRepository clientsRepository, LinkGenerator linkGenerator)
+        private static Task<PricePreviewViewModel> BuildPricePreviewAsync(
+            IClientsRepository clientsRepository, LinkGenerator linkGenerator, ICategoriesRepository categoriesRepository = null)
         {
             var builder = new PricePreviewModelBuilder(
                 GlobalLocalizer(),
                 ClientLocalizer(),
                 clientsRepository,
+                categoriesRepository ?? Substitute.For<ICategoriesRepository>(),
                 linkGenerator);
 
             return builder.BuildModelAsync(new ComponentModelBase { Token = "token", Language = "en" });
@@ -187,6 +231,8 @@ namespace Giuru.UnitTests.Clients.PricePreview
         {
             var localizer = Substitute.For<IStringLocalizer<GlobalResources>>();
             localizer["Orders"].Returns(new LocalizedString("Orders", "Orders"));
+            localizer["Outlet"].Returns(new LocalizedString("Outlet", "Outlet"));
+            localizer["Category"].Returns(new LocalizedString("Category", "Category"));
             return localizer;
         }
 
@@ -195,6 +241,11 @@ namespace Giuru.UnitTests.Clients.PricePreview
             var localizer = Substitute.For<IStringLocalizer<ClientResources>>();
             localizer["DiscountCodes"].Returns(new LocalizedString("DiscountCodes", "Discount codes"));
             localizer["PricePreview"].Returns(new LocalizedString("PricePreview", "Price preview"));
+            localizer["PriceType"].Returns(new LocalizedString("PriceType", "Price type"));
+            localizer["Regular"].Returns(new LocalizedString("Regular", "Regular"));
+            localizer["PricingDate"].Returns(new LocalizedString("PricingDate", "Pricing date"));
+            localizer["PricingDateHelperText"].Returns(new LocalizedString("PricingDateHelperText", "Leave empty for the current price"));
+            localizer["AllCategories"].Returns(new LocalizedString("AllCategories", "All categories"));
             return localizer;
         }
     }
