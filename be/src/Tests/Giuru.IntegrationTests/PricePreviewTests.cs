@@ -20,8 +20,9 @@ namespace Giuru.IntegrationTests
             _apiFixture = apiFixture;
         }
 
+        // Only variants are listed, the same items the order form offers: Grula never prices a primary product.
         [Fact]
-        public async Task Get_SearchesTheSellersProductsByNameOrSkuAndReturnsThemForTheClient()
+        public async Task Get_SearchesTheSellersVariantsByNameOrSkuAndReturnsThemForTheClient()
         {
             // One lower-case word, so that search neither splits it nor misses it as a SKU prefix.
             var prefix = $"pp{Guid.NewGuid():N}"[..14];
@@ -31,8 +32,9 @@ namespace Giuru.IntegrationTests
 
             try
             {
-                var firstProductId = await CreateProductAsync(firstSku);
-                var secondProductId = await CreateProductAsync(secondSku);
+                var primaryProductId = await CreateProductAsync($"{prefix}p", primaryProductId: null);
+                var firstProductId = await CreateProductAsync(firstSku, primaryProductId);
+                var secondProductId = await CreateProductAsync(secondSku, primaryProductId);
 
                 var byPrefix = await GetAsync(clientId, prefix);
 
@@ -90,10 +92,11 @@ namespace Giuru.IntegrationTests
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
-        private async Task<Guid?> CreateProductAsync(string sku)
+        private async Task<Guid?> CreateProductAsync(string sku, Guid? primaryProductId)
         {
             return await InventoryHelper.CreateProductAndAddToStockAsync(_apiFixture, new ProductRequestModel
             {
+                PrimaryProductId = primaryProductId,
                 Name = $"Preview {sku}",
                 Sku = sku,
                 CategoryId = Products.Lamica.CategoryId,

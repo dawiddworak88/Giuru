@@ -426,4 +426,22 @@
   <data name="DiscountCodeRequiredErrorMessage" xml:space="preserve">
     <value>Discount code is required.</value>
   </data>
+  <data name="PricePreview" xml:space="preserve">
+    <value>Price preview</value>
+  </data>
+  <data name="SelectClient" xml:space="preserve">
+    <value>Select a client</value>
+  </data>
+  <data name="SelectClientToPreviewPrices" xml:space="preserve">
+    <value>Select a client to preview prices.</value>
+  </data>
+  <data name="PricesHiddenForClient" xml:space="preserve">
+    <value>Prices are hidden for this client.</value>
+  </data>
+  <data name="NoPrice" xml:space="preserve">
+    <value>No price</value>
+  </data>
+  <data name="Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
 </root>

@@ -84,7 +84,7 @@ namespace Giuru.UnitTests.Clients.DiscountCodes
         {
             var titles = BuildDrawerOrdersGroupTitles(GrulaConfigured);
 
-            Assert.Equal(new[] { "Orders", "Discount codes" }, titles);
+            Assert.Equal(new[] { "Orders", "Discount codes" }, titles.Take(2));
         }
 
         [Fact]

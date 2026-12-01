@@ -15,6 +15,7 @@
         public static readonly string Inventory = "Box";
         public static readonly string Outlet = "Tag";
         public static readonly string DiscountCode = "Percent";
+        public static readonly string PricePreview = "Tag";
         public static readonly string News = "BookOpen";
         public static readonly string Key = "Key";
         public static readonly string List = "List";

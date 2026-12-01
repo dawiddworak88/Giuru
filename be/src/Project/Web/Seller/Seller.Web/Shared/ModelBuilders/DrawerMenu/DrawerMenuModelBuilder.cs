@@ -50,12 +50,18 @@ namespace Seller.Web.Shared.ModelBuilders.DrawerMenu
 
             if (_options.Value.IsGrulaConfigured)
             {
-                // Discount Codes only matter while Grula prices the Orders, so the entry follows the same gate.
+                // Discount Codes and the Price Preview only matter while Grula prices the Orders, so both entries follow the same gate.
                 ordersItems.Add(new DrawerMenuItemViewModel
                 {
                     Icon = IconsConstants.DiscountCode,
                     Title = _clientLocalizer.GetString("DiscountCodes"),
                     Url = _linkGenerator.GetPathByAction("Index", "DiscountCodes", new { Area = "Clients", culture = CultureInfo.CurrentUICulture.Name })
+                });
+                ordersItems.Add(new DrawerMenuItemViewModel
+                {
+                    Icon = IconsConstants.PricePreview,
+                    Title = _clientLocalizer.GetString("PricePreview"),
+                    Url = _linkGenerator.GetPathByAction("Index", "PricePreview", new { Area = "Clients", culture = CultureInfo.CurrentUICulture.Name })
                 });
             }
 

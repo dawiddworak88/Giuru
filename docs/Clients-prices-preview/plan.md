@@ -4,7 +4,7 @@ Terms follow [CONTEXT.md](../../CONTEXT.md). What the feature does and why is in
 
 ## Goal
 
-A "Price preview" page in the Seller portal, gated by `IsGrulaConfigured`. The Seller picks a Client, a Price type (Regular or Outlet) and an optional pricing date. The page then shows a paged, searchable list of all the Seller's products with the price Grula gives that Client. Nothing is stored and no Discount Code is ever applied.
+A "Price preview" page in the Seller portal, gated by `IsGrulaConfigured`. The Seller picks a Client, a Price type (Regular or Outlet) and an optional pricing date. The page then shows a paged, searchable list of the Seller's product variants with the price Grula gives that Client. Nothing is stored and no Discount Code is ever applied.
 
 ## What already exists and is reused
 
@@ -54,12 +54,12 @@ Branch `chore/Added_clients_prices_preview`, the current branch. Backend only. T
    - Interface: `IPricePreviewService.GetAsync(token, language, organisationId, clientId, searchTerm, isOutlet, pricingDate, pageIndex, itemsPerPage)`.
    - Normalize `pageIndex` (`<= 0` → `Constants.DefaultPageIndex`) and `itemsPerPage` (`<= 0` → `Constants.DefaultItemsPerPage`, capped at `Constants.MaxItemsPerPage`).
    - If `CanSeePrices(clientId)` is false, return `PricesHidden = true` with an empty `PagedResults` using the positive normalized `itemsPerPage` (never `0`, because `PagedResults.PageCount` divides by `PageSize`). Stop there: no products are loaded and Grula is not called.
-   - Load the page of products with `hasPrimaryProduct: null`, so primary products and variants are both included, and `orderBy: null`. Null-guard `products?.Data`; if the page is empty, return an empty `PagedResults` (preserving `Total` and positive `PageSize`) without resolving the Client or calling Grula.
+   - Load the page of products with `hasPrimaryProduct: true`, so only variants are listed (the same filter as the Seller order form's product lookup), and `orderBy: null`. Null-guard `products?.Data`; if the page is empty, return an empty `PagedResults` (preserving `Total` and positive `PageSize`) without resolving the Client or calling Grula.
    - Price the page through `IProductPricingService.GetPricesAsync` using lazy delegates:
      - products: `() => _priceProductFactory.CreateAsync(productsList, isOutletPurchase: isOutlet)`;
      - Client: `() => _priceClientResolver.ResolveAsync(clientId, discountCode: null, token)`;
      - date: `pricingDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)`.
-   - Note: primary products are indexed with `PrimaryProductSku = null` and skipped by `PriceService.GetPrices`, so they map to a null price ("No price"), matching the rest of Giuru's pricing path.
+   - Note: primary products are indexed with `PrimaryProductSku = null` and skipped by `PriceService.GetPrices`, so they could only ever show "No price". That is why they are not listed.
    - Map each product to an item by position with `PricedProducts.ElementAtOrDefault(i)`. A null price leaves `Price` and `CurrencyCode` null. Set `ImageUrl` via `IMediaService.GetMediaUrl(firstImage, OrdersConstants.Basket.BasketProductImageMaxWidth)` only when `firstImage != Guid.Empty` (otherwise `null`).
    - Pass `Total` through unchanged.
 4. **Controller** `Seller.Web/Areas/Clients/ApiControllers/PricePreviewApiController.cs`, `[Area("Clients")]`:
@@ -78,8 +78,8 @@ Branch `chore/Added_clients_prices_preview`, the current branch. Backend only. T
      - prices map by position, a missing price gives a null price, `PricedProducts.Empty` gives all null, and a product with no image gets `ImageUrl = null` without calling `IMediaService.GetMediaUrl`;
      - `Total` and paging are passed through.
    - `PricePreviewApiControllerTests`: Grula off returns 404 without calling the service; a missing `clientId` or invalid `ModelState` (e.g. malformed `pricingDate`) returns 400 without calling the service.
-7. **Integration test** in `Giuru.IntegrationTests/PricePreviewTests.cs` (in `[Collection(nameof(ApiCollection))]`, following `DiscountCodeManagementTests.cs`), run locally. Create a temporary Client with a fresh `OrganisationId` via `ClientHelper.CreateClientAsync` and delete it in `finally` via `ClientHelper.DeleteClientAsync` (so `SellerWebTests.CreateUpdateClientAndGet_ReturnsClient`'s `Total == 1` assertion stays intact). Create two products with a unique SKU prefix via `InventoryHelper.CreateProductAndAddToStockAsync` (waits for Elasticsearch indexing), then call the endpoint and check:
-   - searching by the unique prefix returns `Total == 2` (the shared Elasticsearch index contains products from other tests);
+7. **Integration test** in `Giuru.IntegrationTests/PricePreviewTests.cs` (in `[Collection(nameof(ApiCollection))]`, following `DiscountCodeManagementTests.cs`), run locally. Create a temporary Client with a fresh `OrganisationId` via `ClientHelper.CreateClientAsync` and delete it in `finally` via `ClientHelper.DeleteClientAsync` (so `SellerWebTests.CreateUpdateClientAndGet_ReturnsClient`'s `Total == 1` assertion stays intact). Create a primary product and two of its variants with a unique SKU prefix via `InventoryHelper.CreateProductAndAddToStockAsync` (waits for Elasticsearch indexing), then call the endpoint and check:
+   - searching by the unique prefix returns `Total == 2`, the two variants without the primary product (the shared Elasticsearch index contains products from other tests);
    - searching by one product's full SKU narrows the list to `Total == 1`;
    - prices are null, because Grula is configured to an unreachable URL in `ApiFixture`;
    - `pricesHidden` is false.
@@ -127,7 +127,7 @@ The first user-visible PR. It prices Regular purchases at the current moment. Th
    - Update the existing `DiscountCodesPageTests.Drawer_WhenGrulaIsConfigured_ListsDiscountCodesRightAfterOrders` (which currently asserts exact equality `new[] { "Orders", "Discount codes" }`) so it accommodates the new Price preview entry.
 9. **Manual check**, with the result in the PR description:
    - a Seller Portal production build and an SSR render of the page;
-   - in the running app: tile placement, empty state, picking a Client, search, paging, "No price" rows (including primary products), and the hidden notice. For the notice, set `EnablePricesForClients` to a different Client.
+   - in the running app: tile placement, empty state, picking a Client, search, paging, "No price" rows, and the hidden notice. For the notice, set `EnablePricesForClients` to a different Client.
 
 ### PR 3: Price type and pricing date
 

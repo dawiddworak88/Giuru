@@ -64,11 +64,13 @@ namespace Seller.Web.Areas.Clients.Services.PricePreview
                 };
             }
 
+            // Variants only, the same items the order form offers: a primary product has no primary product SKU,
+            // so Grula is never asked to price it and it could only ever show "No price".
             var products = await _productsRepository.GetProductsAsync(
                 token,
                 language,
                 searchTerm,
-                hasPrimaryProduct: null,
+                hasPrimaryProduct: true,
                 sellerId: organisationId,
                 pageIndex,
                 itemsPerPage,
