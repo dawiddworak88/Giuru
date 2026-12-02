@@ -158,7 +158,10 @@ The API has accepted the price type and the pricing date since PR 1, so those tw
      - Clearing the Client keeps the chosen category, the same as it keeps the search term.
    - **Price type:** an MUI `Select` with Regular (default, sends `isOutlet=false`) and Outlet (sends `isOutlet=true`).
    - **Pricing date:** a `DatePicker` from `@mui/x-date-pickers` inside `LocalizationProvider` with `AdapterMoment`, as in `InventoryForm` (without `disablePast`, so any past or future date is allowed). In `@mui/x-date-pickers` v9, enable clearing via `slotProps={{ field: { clearable: true }, actionBar: { actions: ["clear"] }, textField: { ... } }}` (not a top-level `clearable` prop).
-     - Guard `onChange` against partial/invalid keyboard input: only trigger a fetch when `date === null` (cleared) or `moment.isMoment(date) && date.isValid()`.
+     - Keep two states: the field's own value, which may be half-typed, and the date the shown prices are for. Only the second goes into requests.
+     - Guard `onChange` against partial keyboard input: skip the fetch when `context.validationError` (the second argument) is set, or when the date is neither `null` (cleared) nor a valid moment. `isValid()` alone is not enough: while the year is typed digit by digit, 0002, 0020 and 0202 are valid dates, and only the field's default `minDate` (1900-01-01) flags them.
+     - Skip the fetch when the date equals the one already applied.
+     - `PricePreviewPage` calls `LocaleHelper.setMomentLocale(props.locale)`, like the other pages with date fields. Without it the field uses the English MM/DD/YYYY order for every language, so in Polish "05.06.2026" is read as 6 May.
      - An empty date omits `pricingDate` from the object passed to `QueryStringSerializer.serialize`.
      - A valid chosen date is sent as `date.format("YYYY-MM-DD")`, the calendar date the user picked, with no timezone shift.
    - **Reloading:** changing the product category, the price type or the date fetches page 1 (`pageIndex: 1`, `page: 0`) again and keeps the search term, the same as changing the Client.

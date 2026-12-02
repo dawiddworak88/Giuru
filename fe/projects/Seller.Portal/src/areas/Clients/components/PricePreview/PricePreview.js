@@ -19,6 +19,8 @@ const PricePreview = (props) => {
     const [client, setClient] = useState(null);
     const [category, setCategory] = useState(null);
     const [isOutlet, setIsOutlet] = useState(false);
+    // What the date field shows, which may be half-typed, and the date the shown prices are for.
+    const [pricingDateInput, setPricingDateInput] = useState(null);
     const [pricingDate, setPricingDate] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     // Null until the answer for the picked Client and filters arrives, so prices for other conditions are never shown.
@@ -145,9 +147,18 @@ const PricePreview = (props) => {
         reloadWithFilter({ isOutlet: newIsOutlet });
     };
 
-    const handlePricingDateChange = (date) => {
-        // Half-typed input arrives as an invalid date and must not trigger a request.
-        if (date !== null && !(moment.isMoment(date) && date.isValid())) {
+    const isSameDate = (date, otherDate) => date === otherDate || (date !== null && otherDate !== null && date.isSame(otherDate, "day"));
+
+    const handlePricingDateChange = (date, context) => {
+        setPricingDateInput(date);
+
+        // A half-typed date is not one to load prices for: it is either invalid or, while the year is typed
+        // digit by digit, a year such as 0002 or 0202 that the field reports as before its minimum date.
+        if (context?.validationError || (date !== null && !(moment.isMoment(date) && date.isValid()))) {
+            return;
+        }
+
+        if (isSameDate(date, pricingDate)) {
             return;
         }
 
@@ -299,7 +310,7 @@ const PricePreview = (props) => {
                     <LocalizationProvider dateAdapter={AdapterMoment}>
                         <DatePicker
                             label={props.pricingDateLabel}
-                            value={pricingDate}
+                            value={pricingDateInput}
                             onChange={handlePricingDateChange}
                             slotProps={{
                                 field: { clearable: true },
