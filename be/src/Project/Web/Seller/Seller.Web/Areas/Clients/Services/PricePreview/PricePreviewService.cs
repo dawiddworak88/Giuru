@@ -46,6 +46,7 @@ namespace Seller.Web.Areas.Clients.Services.PricePreview
             Guid? organisationId,
             Guid clientId,
             string searchTerm,
+            Guid? categoryId,
             bool isOutlet,
             DateOnly? pricingDate,
             int pageIndex,
@@ -74,7 +75,8 @@ namespace Seller.Web.Areas.Clients.Services.PricePreview
                 sellerId: organisationId,
                 pageIndex,
                 itemsPerPage,
-                orderBy: null);
+                orderBy: null,
+                categoryId: categoryId);
 
             var productsList = (products?.Data).OrEmptyIfNull().ToList();
 
@@ -109,6 +111,7 @@ namespace Seller.Web.Areas.Clients.Services.PricePreview
                 Id = product.Id,
                 Sku = product.Sku,
                 Name = product.Name,
+                CategoryName = product.CategoryName,
                 ImageUrl = firstImage != Guid.Empty
                     ? _mediaService.GetMediaUrl(firstImage, OrdersConstants.Basket.BasketProductImageMaxWidth)
                     : null,

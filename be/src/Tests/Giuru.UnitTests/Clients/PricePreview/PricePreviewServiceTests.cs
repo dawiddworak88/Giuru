@@ -90,7 +90,7 @@ namespace Giuru.UnitTests.Clients.PricePreview
             var result = await GetAsync(pageIndex: pageIndex, itemsPerPage: itemsPerPage);
 
             await _productsRepository.Received(1).GetProductsAsync(
-                Token, Language, null, true, OrganisationId, expectedPageIndex, expectedItemsPerPage, null);
+                Token, Language, null, true, OrganisationId, expectedPageIndex, expectedItemsPerPage, null, null);
             Assert.Equal(expectedItemsPerPage, result.PagedItems.PageSize);
         }
 
@@ -188,14 +188,50 @@ namespace Giuru.UnitTests.Clients.PricePreview
             var result = await GetAsync(searchTerm: "sofa", pageIndex: 2);
 
             await _productsRepository.Received(1).GetProductsAsync(
-                Token, Language, "sofa", true, OrganisationId, 2, Constants.DefaultItemsPerPage, null);
+                Token, Language, "sofa", true, OrganisationId, 2, Constants.DefaultItemsPerPage, null, null);
             Assert.Equal(51, result.PagedItems.Total);
             Assert.Equal(Constants.DefaultItemsPerPage, result.PagedItems.PageSize);
             Assert.Equal(3, result.PagedItems.PageCount);
         }
 
+        [Fact]
+        public async Task GetAsync_PassesTheCategoryToTheCatalog()
+        {
+            var categoryId = Guid.NewGuid();
+
+            await GetAsync(categoryId: categoryId);
+
+            await _productsRepository.Received(1).GetProductsAsync(
+                Token, Language, null, true, OrganisationId, 1, 25, null, categoryId);
+        }
+
+        [Fact]
+        public async Task GetAsync_WhenPricesAreHidden_DoesNotLoadProductsForACategory()
+        {
+            _priceService.CanSeePrices(ClientId).Returns(false);
+
+            var result = await GetAsync(categoryId: Guid.NewGuid());
+
+            Assert.True(result.PricesHidden);
+            Assert.Empty(_productsRepository.ReceivedCalls());
+        }
+
+        [Fact]
+        public async Task GetAsync_MapsTheCategoryNameOntoEachItem()
+        {
+            var first = CreateProduct("FIRST");
+            first.CategoryName = "Sofas";
+            var second = CreateProduct("SECOND");
+            SetUpProducts(total: 2, first, second);
+
+            var result = await GetAsync();
+
+            Assert.Equal(new[] { "Sofas", null }, result.PagedItems.Data.Select(x => x.CategoryName));
+        }
+
         private Task<Seller.Web.Areas.Clients.ApiResponseModels.PricePreviewResponseModel> GetAsync(
             string searchTerm = null,
+            Guid? categoryId = null,
             bool isOutlet = false,
             DateOnly? pricingDate = null,
             int pageIndex = 1,
@@ -210,7 +246,7 @@ namespace Giuru.UnitTests.Clients.PricePreview
                 _mediaService);
 
             return service.GetAsync(
-                Token, Language, OrganisationId, ClientId, searchTerm, isOutlet, pricingDate, pageIndex, itemsPerPage);
+                Token, Language, OrganisationId, ClientId, searchTerm, categoryId, isOutlet, pricingDate, pageIndex, itemsPerPage);
         }
 
         private static Product CreateProduct(string sku = "SKU", params Guid[] images)
@@ -220,7 +256,7 @@ namespace Giuru.UnitTests.Clients.PricePreview
 
         private void SetUpProducts(long total, params Product[] products)
         {
-            _productsRepository.GetProductsAsync(default, default, default, default, default, default, default, default)
+            _productsRepository.GetProductsAsync(default, default, default, default, default, default, default, default, default)
                 .ReturnsForAnyArgs(new PagedResults<IEnumerable<Product>>(total, Constants.DefaultItemsPerPage)
                 {
                     Data = products

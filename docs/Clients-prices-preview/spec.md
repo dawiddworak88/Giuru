@@ -14,7 +14,8 @@ The Seller:
 - picks a Client;
 - optionally switches the Price type from Regular to Outlet;
 - optionally picks a pricing date;
-- gets a paged, searchable list of the Seller's product variants with the price Grula gives that Client.
+- optionally narrows the list to one product category;
+- gets a paged, searchable list of the Seller's product variants, with their category and the price Grula gives that Client.
 
 The page is read-only. Nothing is stored and nothing is applied to a Basket.
 
@@ -41,22 +42,23 @@ The feature exists only when Grula is configured.
 10. As a Seller, I want the "Outlet" price type to price every listed product as an outlet purchase, whether or not it has outlet stock, so that I can check outlet pricing rules before stock arrives.
 11. As a Seller, I want a date-only pricing date picker that accepts any past or future date, so that I can check what a Client paid on a given day or will pay after a scheduled price change.
 12. As a Seller, I want an empty pricing date to mean "now", and to be the default, so that the common case needs no input.
-13. As a Seller, I want changing the Client, the price type or the pricing date to reload the list from page 1 while keeping my search term, so that I can compare the same products under different conditions.
+13. As a Seller, I want an optional product category dropdown I can type into to filter by category name, empty by default and meaning all categories, so that I can narrow the list to the kind of product a Client is asking about. Like the search box, it is disabled until a Client is picked.
+14. As a Seller, I want changing the Client, the product category, the price type or the pricing date to reload the list from page 1 while keeping my search term, so that I can compare the same products under different conditions.
 
 ### The product list
 
-14. As a Seller, I want the list to contain all of the Seller's product variants, the same items the order form offers, so that I can see the price of every orderable item; variants carry their own Price Drivers and their prices differ. Primary products are not listed, because Grula never prices them.
-15. As a Seller, I want to search the list by product name or SKU, so that I can find the product a Client is asking about.
-16. As a Seller, I want the list paged like the other Seller lists, so that it stays fast with a large catalog.
-17. As a Seller, I want each row to show the product image, name, SKU and price with its currency code, so that I can read the price without opening the product.
-18. As a Seller, I want the price in the currency the Client is priced in (its preferred currency, otherwise the default), so that I see the same amount the Client sees.
-19. As a Seller, I want a row Grula returns no price for to show "No price", so that I can spot products Grula cannot price. Because primary products are not listed, "No price" always means a product Grula cannot price.
-20. As a Seller, I want the shown price to be Grula's final price for that Client, including the discounts that come from the Client's and the product's Price Drivers, so that the preview matches what the Client is charged.
+15. As a Seller, I want the list to contain all of the Seller's product variants, the same items the order form offers, so that I can see the price of every orderable item; variants carry their own Price Drivers and their prices differ. Primary products are not listed, because Grula never prices them.
+16. As a Seller, I want to search the list by product name or SKU, so that I can find the product a Client is asking about.
+17. As a Seller, I want the list paged like the other Seller lists, so that it stays fast with a large catalog.
+18. As a Seller, I want each row to show the product image, name, SKU, category and price with its currency code, so that I can read the price without opening the product.
+19. As a Seller, I want the price in the currency the Client is priced in (its preferred currency, otherwise the default), so that I see the same amount the Client sees.
+20. As a Seller, I want a row Grula returns no price for to show "No price", so that I can spot products Grula cannot price. Because primary products are not listed, "No price" always means a product Grula cannot price.
+21. As a Seller, I want the shown price to be Grula's final price for that Client, including the discounts that come from the Client's and the product's Price Drivers, so that the preview matches what the Client is charged.
 
 ### Price visibility
 
-21. As a Seller, I want the preview to obey the same price-visibility rule as the rest of Giuru, so that it never shows a price the Client itself cannot see.
-22. As a Seller, I want a clear "Prices are hidden for this Client" notice instead of prices when that rule hides prices for the selected Client, so that I can tell "hidden" apart from "Grula has no price".
+22. As a Seller, I want the preview to obey the same price-visibility rule as the rest of Giuru, so that it never shows a price the Client itself cannot see.
+23. As a Seller, I want a clear "Prices are hidden for this Client" notice instead of prices when that rule hides prices for the selected Client, so that I can tell "hidden" apart from "Grula has no price".
 
 ## Implementation Decisions
 
@@ -68,7 +70,8 @@ The feature exists only when Grula is configured.
 - **Placement:** the tile goes right after "Discount codes" (Orders → Discount codes → Price preview). The drawer entry goes in the Orders group, after "Discount codes".
 - **Area:** the page and its API live in the `Clients` area, next to Discount codes.
 - **Client picker:** a single-select MUI `Autocomplete` filtering by Client name, with Clients preloaded the same way as the `OrderForm` Client picker.
-- **Filter bar:** Client, Price type and pricing date sit together above the search box.
+- **Filter bar:** Client, Product category, Price type and pricing date sit together above the search box.
+- **Product category:** a single-select MUI `Autocomplete` over the leaf categories (those with no subcategories), the same list the product form offers. A product belongs to exactly one leaf category, and the filter matches that category only.
 - **Products listed:** variants only (products that have a primary product), the same filter as the Seller order form's product lookup. A primary product has no primary product SKU, so Grula is never asked to price it and it could only ever show "No price".
 - **Paging and search:** the standard Seller catalog page sizes, and the existing product search by name or SKU.
 - **Localisation:** en/de/pl.
@@ -98,6 +101,7 @@ The feature exists only when Grula is configured.
 - Stock and outlet quantities.
 - Storing, exporting or printing a Price Preview.
 - A time-of-day component in the pricing date.
+- Filtering by a parent category (one that has subcategories), or by more than one category at once.
 - Any new role or permission.
 - Linking to the Price Preview from the Client page.
 - Any Grula write.

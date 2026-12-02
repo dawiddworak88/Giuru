@@ -444,4 +444,19 @@
   <data name="Image" xml:space="preserve">
     <value>Bild</value>
   </data>
+  <data name="PriceType" xml:space="preserve">
+    <value>Preistyp</value>
+  </data>
+  <data name="Regular" xml:space="preserve">
+    <value>Regulär</value>
+  </data>
+  <data name="PricingDate" xml:space="preserve">
+    <value>Preisdatum</value>
+  </data>
+  <data name="PricingDateHelperText" xml:space="preserve">
+    <value>Leer lassen für den aktuellen Preis</value>
+  </data>
+  <data name="AllCategories" xml:space="preserve">
+    <value>Alle Kategorien</value>
+  </data>
 </root>

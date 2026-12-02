@@ -4,7 +4,7 @@ Terms follow [CONTEXT.md](../../CONTEXT.md). What the feature does and why is in
 
 ## Goal
 
-A "Price preview" page in the Seller portal, gated by `IsGrulaConfigured`. The Seller picks a Client, a Price type (Regular or Outlet) and an optional pricing date. The page then shows a paged, searchable list of the Seller's product variants with the price Grula gives that Client. Nothing is stored and no Discount Code is ever applied.
+A "Price preview" page in the Seller portal, gated by `IsGrulaConfigured`. The Seller picks a Client, a Price type (Regular or Outlet), an optional pricing date and an optional product category. The page then shows a paged, searchable list of the Seller's product variants, with their category and the price Grula gives that Client. Nothing is stored and no Discount Code is ever applied.
 
 ## What already exists and is reused
 
@@ -129,26 +129,66 @@ The first user-visible PR. It prices Regular purchases at the current moment. Th
    - a Seller Portal production build and an SSR render of the page;
    - in the running app: tile placement, empty state, picking a Client, search, paging, "No price" rows, and the hidden notice. For the notice, set `EnablePricesForClients` to a different Client.
 
-### PR 3: Price type and pricing date
+### PR 3: Price type, pricing date and product category
 
-Front end and labels only. The API has accepted both parameters since PR 1.
+The API has accepted the price type and the pricing date since PR 1, so those two are front end and labels only. The product category filter and the Category column need a small backend extension, which ships in this PR. The Catalog API needs no change: `ProductsController.Get` already binds `categoryId`, `ProductSearchRepository.GetAsync` already ANDs it with the search term, the Seller and `hasPrimaryProduct`, and the product response already carries a localized `CategoryName`.
 
-1. **View model.** Add labels to `PricePreviewViewModel`: `PriceType`, `Regular`, `Outlet` (reused from `GlobalResources`), `PricingDate`, and `PricingDateHelperText` ("Leave empty for the current price").
-2. **Localisation.** Add `PriceType`, `Regular`, `PricingDate`, and `PricingDateHelperText` to `ClientResources.{en,de,pl}.resx`; reuse `GlobalResources["Outlet"]`.
-3. **Filter bar** in `PricePreview.js`. Client, Price type and pricing date sit side by side above the search box.
+1. **Category filter in the Seller products repository.**
+   - Add `CategoryId` (`Guid?`) to `Seller.Web/Areas/Products/ApiRequestModels/PagedProductsRequestModel.cs`. It travels in the query string to the Catalog the same way `HasPrimaryProduct` does.
+   - Add a trailing optional parameter `Guid? categoryId = null` to `IProductsRepository.GetProductsAsync` and set it on the request model in `ProductsRepository`. Because it is trailing and optional, the seven other Seller callers stay as they are.
+   - The Catalog matches the product's own category exactly (an Elasticsearch `term`), not its subcategories. Products are assigned to leaf categories (the product form offers only those), so the picker offers leaf categories only.
+2. **API.**
+   - `PricePreviewItemResponseModel`: add `CategoryName`, mapped from `Product.CategoryName`. It comes back with the product page, so no extra call is needed.
+   - `IPricePreviewService.GetAsync`: add `Guid? categoryId` right after `searchTerm`, and pass it to `GetProductsAsync`. The prices-hidden short-circuit stays first and is unchanged.
+   - `PricePreviewApiController.Get`: add `Guid? categoryId` and pass it through. A malformed `categoryId` makes `ModelState` invalid, so the existing check already returns 400.
+   - An unknown category is not validated. It simply gives an empty page (`Total == 0`).
+3. **View model.**
+   - Add labels to `PricePreviewViewModel`:
+     - `PriceType`, `Regular`, `Outlet` (reused from `GlobalResources`);
+     - `PricingDate`, `PricingDateHelperText` ("Leave empty for the current price");
+     - `CategoryLabel` (reused from `GlobalResources["Category"]`) and `AllCategoriesLabel` (the picker's placeholder when no category is chosen).
+   - Add `Categories` (`IEnumerable<ListItemViewModel>`, id and name). `PricePreviewModelBuilder` loads them with the Products area `ICategoriesRepository.GetAllCategoriesAsync(token, language, leafOnly: true, orderBy: nameof(Category.Level))` and orders them by `Level`, then `Name`, as `ProductFormModelBuilder` does. A null result gives an empty list.
+4. **Localisation.** Add `PriceType`, `Regular`, `PricingDate`, `PricingDateHelperText` and `AllCategories` to `ClientResources.{en,de,pl}.resx`. Reuse `GlobalResources["Outlet"]` and `GlobalResources["Category"]`.
+5. **Filter bar** in `PricePreview.js`. Client, Product category, Price type and pricing date sit side by side above the search box.
+   - **Passing filters:** `fetchPrices` takes the filters as arguments (a single filters object), the way it already takes `clientId`, rather than reading them from state. `setState` is asynchronous, so a handler that sets a filter and then fetches would otherwise send the old value.
+   - **Product category:** a single-select MUI `Autocomplete` over `props.categories`, shaped like the Client picker (`isOptionEqualToValue={(option, value) => option.id === value.id}`, filtering by name), with `allCategoriesLabel` as its placeholder.
+     - Like the search box, it is disabled until a Client is picked.
+     - With no category chosen (the default, or after clearing), all categories are listed and `categoryId` is left out of the object passed to `QueryStringSerializer.serialize`.
+     - A chosen category is sent as `categoryId`.
+     - Clearing the Client keeps the chosen category, the same as it keeps the search term.
    - **Price type:** an MUI `Select` with Regular (default, sends `isOutlet=false`) and Outlet (sends `isOutlet=true`).
    - **Pricing date:** a `DatePicker` from `@mui/x-date-pickers` inside `LocalizationProvider` with `AdapterMoment`, as in `InventoryForm` (without `disablePast`, so any past or future date is allowed). In `@mui/x-date-pickers` v9, enable clearing via `slotProps={{ field: { clearable: true }, actionBar: { actions: ["clear"] }, textField: { ... } }}` (not a top-level `clearable` prop).
-     - Guard `onChange` against partial/invalid keyboard input: only trigger a fetch when `date === null` (cleared) or `moment.isMoment(date) && date.isValid()`.
+     - Keep two states: the field's own value, which may be half-typed, and the date the shown prices are for. Only the second goes into requests.
+     - Guard `onChange` against partial keyboard input: skip the fetch when `context.validationError` (the second argument) is set, or when the date is neither `null` (cleared) nor a valid moment. `isValid()` alone is not enough: while the year is typed digit by digit, 0002, 0020 and 0202 are valid dates, and only the field's default `minDate` (1900-01-01) flags them.
+     - Skip the fetch when the date equals the one already applied.
+     - `PricePreviewPage` calls `LocaleHelper.setMomentLocale(props.locale)`, like the other pages with date fields. Without it the field uses the English MM/DD/YYYY order for every language, so in Polish "05.06.2026" is read as 6 May.
      - An empty date omits `pricingDate` from the object passed to `QueryStringSerializer.serialize`.
      - A valid chosen date is sent as `date.format("YYYY-MM-DD")`, the calendar date the user picked, with no timezone shift.
-   - **Reloading:** changing the price type or the date fetches page 1 (`pageIndex: 1`, `page: 0`) again and keeps the search term, the same as changing the Client.
-4. **Unit tests.** The view model carries the new labels.
-5. **Manual check**, with the result in the PR description:
+   - **Reloading:** changing the product category, the price type or the date fetches page 1 (`pageIndex: 1`, `page: 0`) again and keeps the search term, the same as changing the Client.
+6. **Table.** Add a Category column (header `categoryLabel`) between SKU and Price. It shows `item.categoryName`, and the cell is empty when there is none.
+7. **Unit tests** in `Giuru.UnitTests/Clients/PricePreview/`:
+   - `PricePreviewPageTests`:
+     - the view model carries the new labels;
+     - `Categories` are requested with `leafOnly: true` and come back ordered by level, then name;
+     - a null category list gives an empty `Categories`.
+     - `PricePreviewModelBuilder` gains an `ICategoriesRepository` dependency, so the test's builder factory gets a substitute for it.
+   - `PricePreviewServiceTests`:
+     - `categoryId` reaches `GetProductsAsync`, and no category passes `null`;
+     - `CategoryName` is mapped onto each item;
+     - with prices hidden, the products repository still gets no calls when a category is given;
+     - the existing `Received(1).GetProductsAsync(...)` assertions and `GetProductsAsync(default, ...)` setups take the new argument.
+   - `PricePreviewApiControllerTests`: `categoryId` is passed through to the service, and the existing calls take the new parameter.
+8. **Integration test.** Extend `Giuru.IntegrationTests/PricePreviewTests.cs`. Its products are created in `Products.Lamica.CategoryId`. Check that:
+   - the unique SKU prefix plus that category still gives `Total == 2`, with a non-empty `categoryName` on both items;
+   - the same prefix with a fresh `Guid.NewGuid()` category gives `Total == 0`.
+9. **Manual check**, with the result in the PR description:
    - Outlet changes the prices of products that have an Outlet rule in Grula;
    - a past date before a known Grula price change shows the old price;
    - clearing the date goes back to the current price;
+   - picking a category narrows the list to that category, and clearing it lists every category again;
+   - the Category column shows each product's category name in en/de/pl;
    - paging and search keep the chosen filters.
 
 ## Release
 
-No special order. Each PR can be released as soon as it is merged. Until PR 2, the endpoint exists but nothing links to it. Until PR 3, the page shows Regular prices at the current moment only.
+No special order. Each PR can be released as soon as it is merged. Until PR 2, the endpoint exists but nothing links to it. Until PR 3, the page shows Regular prices at the current moment only, across all categories and without a Category column.
