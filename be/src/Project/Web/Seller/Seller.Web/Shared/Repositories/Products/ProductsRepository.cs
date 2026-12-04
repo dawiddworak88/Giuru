@@ -39,7 +39,8 @@ namespace Seller.Web.Areas.Shared.Repositories.Products
             Guid? sellerId, 
             int pageIndex, 
             int itemsPerPage, 
-            string orderBy)
+            string orderBy,
+            Guid? categoryId = null)
         {
             var productsRequestModel = new PagedProductsRequestModel
             {
@@ -48,6 +49,7 @@ namespace Seller.Web.Areas.Shared.Repositories.Products
                 ItemsPerPage = itemsPerPage,
                 SellerId = sellerId,
                 HasPrimaryProduct = hasPrimaryProduct,
+                CategoryId = categoryId,
                 OrderBy = orderBy
             };
 
