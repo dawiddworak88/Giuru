@@ -20,7 +20,7 @@ namespace Media.Api.Services.Pdfs
     {
         private const string PdfExtension = ".pdf";
         private const string PdfContentType = "application/pdf";
-        private const long MaxPdfsBytes = 100L * 1024 * 1024;
+        private const long MaxPdfsBytes = 50L * 1024 * 1024;
 
         private readonly HttpClient _httpClient;
         private readonly IOptions<AppSettings> _options;
