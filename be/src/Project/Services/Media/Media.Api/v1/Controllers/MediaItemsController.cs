@@ -81,6 +81,7 @@ namespace Media.Api.v1.Controllers
                             Data = mediaItems.Data.OrEmptyIfNull().Select(x => new MediaItemResponseModel
                             {
                                 Id = x.Id,
+                                MediaItemVersionId = x.MediaItemVersionId,
                                 Description = x.Description,
                                 Name = x.Name,
                                 Extension = x.Extension,
