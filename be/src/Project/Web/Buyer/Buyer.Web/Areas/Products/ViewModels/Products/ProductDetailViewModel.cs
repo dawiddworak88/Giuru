@@ -12,6 +12,8 @@ namespace Buyer.Web.Areas.Products.ViewModels.Products
     public class ProductDetailViewModel
     {
         public Guid? BasketId { get; set; }
+        public string DiscountCode { get; set; }
+        public bool IsDiscountCodeEnabled { get; set; }
         public string Title { get; set; }
         public Guid? ProductId { get; set; }
         public bool IsAuthenticated { get; set; }
@@ -65,6 +67,7 @@ namespace Buyer.Web.Areas.Products.ViewModels.Products
         public FilesViewModel Files { get; set; }
         public ProductPriceViewModel Price { get; set; }
         public IEnumerable<BasketItem> OrderItems { get; set; }
+        public IEnumerable<Guid> Images { get; set; }
         public IEnumerable<ProductMediaItemViewModel> MediaItems { get; set; }
         public IEnumerable<ProductFeatureViewModel> Features { get; set; }
         public IEnumerable<CarouselGridItemViewModel> ProductVariants { get; set; }
