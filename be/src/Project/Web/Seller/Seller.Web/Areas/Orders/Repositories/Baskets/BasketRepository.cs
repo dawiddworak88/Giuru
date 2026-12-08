@@ -1,4 +1,5 @@
 ﻿using Foundation.ApiExtensions.Communications;
+using Foundation.ApiExtensions.Models.Request;
 using Foundation.ApiExtensions.Models.Response;
 using Foundation.ApiExtensions.Services.ApiClientServices;
 using Foundation.ApiExtensions.Shared.Definitions;
@@ -29,11 +30,12 @@ namespace Seller.Web.Areas.Orders.Repositories.Baskets
             _settings = settings;
         }
 
-        public async Task<Basket> SaveAsync(string token, string language, Guid? id, IEnumerable<BasketItem> items)
+        public async Task<Basket> SaveAsync(string token, string language, Guid? id, IEnumerable<BasketItem> items, string discountCode = null)
         {
             var requestModel = new SaveBasketApiRequestModel
             {
                 Id = id,
+                DiscountCode = discountCode,
                 Items = items.OrEmptyIfNull().Select(x => new BasketItemApiRequestModel
                 {
                     ProductId = x.ProductId,
@@ -67,6 +69,7 @@ namespace Seller.Web.Areas.Orders.Repositories.Baskets
                 return new Basket
                 { 
                     Id = response.Data.Id,
+                    DiscountCode = response.Data.DiscountCode,
                     Items = response.Data.Items.OrEmptyIfNull().Select(x => new BasketItem
                     {
                         ProductId = x.ProductId,
@@ -165,6 +168,31 @@ namespace Seller.Web.Areas.Orders.Repositories.Baskets
             {
                 throw new CustomException(response.Message, (int)response.StatusCode);
             }
+        }
+
+        public async Task<Basket> GetBasketByIdAsync(string token, string language, Guid? id)
+        {
+            var apiRequest = new ApiRequest<RequestModelBase>
+            {
+                Language = language,
+                Data = new RequestModelBase(),
+                AccessToken = token,
+                EndpointAddress = $"{_settings.Value.BasketUrl}{ApiConstants.Baskets.BasketsApiEndpoint}/{id}"
+            };
+
+            var response = await _apiClientService.GetAsync<ApiRequest<RequestModelBase>, RequestModelBase, Basket>(apiRequest);
+
+            if (response.IsSuccessStatusCode is false)
+            {
+                throw new CustomException(response.Message, (int)response.StatusCode);
+            }
+
+            if (response.Data is not null)
+            {
+                return response.Data;
+            }
+
+            return default;
         }
     }
 }

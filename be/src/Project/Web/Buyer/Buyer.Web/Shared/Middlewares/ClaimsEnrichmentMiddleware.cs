@@ -1,15 +1,20 @@
 ﻿using Buyer.Web.Areas.Products.Services.DeliveryMessages;
 using Buyer.Web.Shared.Configurations;
 using Buyer.Web.Shared.Definitions.Middlewares;
+using Buyer.Web.Shared.DomainModels.Clients;
 using Buyer.Web.Shared.Repositories.Clients;
 using Buyer.Web.Shared.Repositories.Global;
+using Foundation.Account.Definitions;
 using Foundation.ApiExtensions.Definitions;
 using Foundation.Extensions.Definitions;
+using Foundation.Extensions.Exceptions;
 using Foundation.Extensions.ExtensionMethods;
+using Foundation.Extensions.Helpers;
 using Foundation.Extensions.Services.Cache;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using System;
@@ -30,6 +35,7 @@ namespace Buyer.Web.Shared.Middlewares
         private readonly IOptions<AppSettings> _options;
         private readonly IDistributedCache _cache;
         private readonly ICacheService _cacheService;
+        private readonly ILogger<ClaimsEnrichmentMiddleware> _logger;
 
         public ClaimsEnrichmentMiddleware(
             IClientsRepository clientsRepository,
@@ -38,7 +44,8 @@ namespace Buyer.Web.Shared.Middlewares
             IClientFieldValuesRepository clientFieldValuesRepository,
             IOptions<AppSettings> options,
             IDistributedCache cache,
-            ICacheService cacheService)
+            ICacheService cacheService,
+            ILogger<ClaimsEnrichmentMiddleware> logger)
         {
             _clientsRepository = clientsRepository;
             _clientAddressesRepository = clientAddressesRepository;
@@ -47,6 +54,7 @@ namespace Buyer.Web.Shared.Middlewares
             _options = options;
             _cache = cache;
             _cacheService = cacheService;
+            _logger = logger;
         }
 
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
@@ -54,18 +62,20 @@ namespace Buyer.Web.Shared.Middlewares
             if (context.User.Identity?.IsAuthenticated is false)
             {
                 await next(context);
+
                 return;
             }
 
-            var email = context.User.Claims.FirstOrDefault(x => x.Type == ClaimTypes.Email)?.Value;
+            var organisationId = GuidHelper.ParseNullable(context.User.FindFirstValue(AccountConstants.Claims.OrganisationIdClaim));
 
-            if (string.IsNullOrWhiteSpace(email))
+            if (organisationId.HasValue is false)
             {
                 await next(context);
+
                 return;
             }
 
-            var cacheKey = $"{ClaimsEnrichmentConstants.CacheKey}-{email}";
+            var cacheKey = $"{ClaimsEnrichmentConstants.CacheKey}-{organisationId.Value}";
             var cachedClaims = await _cache.GetStringAsync(cacheKey);
 
             var claimsIdentity = (ClaimsIdentity)context.User.Identity;
@@ -80,17 +90,21 @@ namespace Buyer.Web.Shared.Middlewares
                 }
 
                 await next(context);
+
                 return;
             }
 
             var token = await context.GetTokenAsync(ApiExtensionsConstants.TokenName);
-            var client = await _clientsRepository.GetClientByEmailAsync(token, _options.Value.DefaultCulture, email);
+            var client = await GetClientOrDefaultAsync(token);
 
             if (client is null)
             {
                 await next(context);
+
                 return;
             }
+
+            claimsIdentity.AddClaim(new Claim(ClaimsEnrichmentConstants.ClientIdClaimType, client.Id.ToString()));
 
             var claimsToCache = new List<CachedClaim>()
             {
@@ -100,6 +114,17 @@ namespace Buyer.Web.Shared.Middlewares
                     Value = client.Id.ToString()
                 }
             };
+
+            if (!string.IsNullOrWhiteSpace(client.Name))
+            {
+                claimsIdentity.AddClaim(new Claim(ClaimsEnrichmentConstants.ClientNameClaimType, client.Name));
+
+                claimsToCache.Add(new CachedClaim
+                {
+                    Key = ClaimsEnrichmentConstants.ClientNameClaimType,
+                    Value = client.Name
+                });
+            }
 
             if (client.PreferedCurrencyId.HasValue)
             {
@@ -127,7 +152,7 @@ namespace Buyer.Web.Shared.Middlewares
             }
 
             var countries = await _cacheService.GetOrSetAsync(
-                CacheKeysConstants.CountriesCacheKey, 
+                CacheKeysConstants.CountriesCacheKey,
                 () => _globalRepository.GetCountriesAsync(token, _options.Value.DefaultCulture, null));
 
             if (countries is not null)
@@ -229,6 +254,20 @@ namespace Buyer.Web.Shared.Middlewares
             });
 
             await next(context);
+        }
+
+        private async Task<Client> GetClientOrDefaultAsync(string token)
+        {
+            try
+            {
+                return await _clientsRepository.GetClientAsync(token, _options.Value.DefaultCulture);
+            }
+            catch (CustomException exception)
+            {
+                _logger.LogWarning(exception, "Couldn't resolve the Client for the signed-in user's organisation (status {StatusCode}); continuing without Client claims.", exception.StatusCode);
+
+                return null;
+            }
         }
 
         private class CachedClaim

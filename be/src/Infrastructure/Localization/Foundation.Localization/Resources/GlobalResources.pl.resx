@@ -303,6 +303,9 @@
   <data name="OrganisationExistsAlready" xml:space="preserve">
     <value>Organizacja już istnieje.</value>
   </data>
+  <data name="OrganisationNotFound" xml:space="preserve">
+    <value>Nie znaleziono organizacji.</value>
+  </data>
   <data name="ParentCategory" xml:space="preserve">
     <value>Kategoria nadrzędna</value>
   </data>
@@ -842,5 +845,8 @@
   </data>
   <data name="CreatedBy" xml:space="preserve">
     <value>Utworzone przez</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
   </data>
 </root>

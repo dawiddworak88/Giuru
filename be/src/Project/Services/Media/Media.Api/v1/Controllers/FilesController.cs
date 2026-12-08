@@ -19,6 +19,10 @@ using Foundation.ApiExtensions.Shared.Definitions;
 using Foundation.Extensions.Exceptions;
 using Media.Api.v1.RequestModels;
 using Asp.Versioning;
+using Media.Api.Services.Pdfs;
+using Media.Api.v1.Areas.Media.ResultModels;
+using System.IO;
+using System.Threading;
 
 namespace Media.Api.v1.Controllers
 {
@@ -29,10 +33,12 @@ namespace Media.Api.v1.Controllers
     public class FilesController : BaseApiController
     {
         private readonly IMediaService _mediaService;
+        private readonly IPdfService _pdfService;
 
-        public FilesController(IMediaService mediaService)
+        public FilesController(IMediaService mediaService, IPdfService pdfService)
         {
             _mediaService = mediaService;
+            _pdfService = pdfService;
         }
 
         /// <summary>
@@ -83,6 +89,56 @@ namespace Media.Api.v1.Controllers
             return this.BadRequest();
         }
 
+        /// <summary>
+        /// Gets a file by media id as PDF. PDFs inside a ZIP are merged into one file.
+        /// </summary>
+        /// <param name="mediaId">The media id.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The PDF file.</returns>
+        [HttpGet, MapToApiVersion("1.0")]
+        [AllowAnonymous]
+        [Route("{mediaId}/pdf")]
+        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FileContentResult))]
+        [ProducesResponseType((int)HttpStatusCode.NotFound)]
+        public async Task<IActionResult> GetPdf(Guid? mediaId, CancellationToken cancellationToken)
+        {
+            return await this.PdfAsync(_mediaService.GetFile(mediaId), cancellationToken);
+        }
+
+        /// <summary>
+        /// Gets a file by media item version id as PDF. PDFs inside a ZIP are merged into one file.
+        /// </summary>
+        /// <param name="versionId">The media item version id.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The PDF file.</returns>
+        [HttpGet, MapToApiVersion("1.0")]
+        [AllowAnonymous]
+        [Route("version/{versionId}/pdf")]
+        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FileContentResult))]
+        [ProducesResponseType((int)HttpStatusCode.NotFound)]
+        public async Task<IActionResult> GetFileVersionPdf(Guid? versionId, CancellationToken cancellationToken)
+        {
+            return await this.PdfAsync(_mediaService.GetFileVersion(versionId), cancellationToken);
+        }
+
+        private async Task<IActionResult> PdfAsync(MediaFileServiceModel mediaFile, CancellationToken cancellationToken)
+        {
+            if (mediaFile is null)
+            {
+                return this.NotFound();
+            }
+
+            var pdf = await _pdfService.ToPdfAsync(mediaFile, cancellationToken);
+
+            if (pdf is null)
+            {
+                return this.NotFound();
+            }
+
+            this.Response.Headers[HeaderNames.CacheControl] = "public,max-age=" + CacheControlConstants.CacheControlMaxAgeSeconds;
+
+            return this.File(pdf, "application/pdf", Path.ChangeExtension(mediaFile.Filename, ".pdf"));
+        }
 
         /// <param name = "mediaId" > The media id</param>
         /// /// <returns>OK</returns>

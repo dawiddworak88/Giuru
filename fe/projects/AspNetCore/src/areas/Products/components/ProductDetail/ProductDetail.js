@@ -45,7 +45,9 @@ function ProductDetail(props) {
         generalErrorMessage: props.generalErrorMessage,
         addProductToBasketMessage: props.toastSuccessAddProductToBasket,
         updateBasketUrl: props.updateBasketUrl,
-        getPriceUrl: props.getProductPriceUrl
+        getPriceUrl: props.getProductPriceUrl,
+        discountCode: props.discountCode,
+        isDiscountCodeEnabled: props.isDiscountCodeEnabled
     });
 
     const handleAddOrderItemClick = (item) => {
@@ -71,13 +73,16 @@ function ProductDetail(props) {
             }
         }
 
+        // Variants from the Sidebar carry images as { id } objects, the product itself as plain ids
+        const toImageId = (image) => (image && typeof image === "object" ? image.id : image);
+
         const getImageIds = () => {
             if (productVariant && Array.isArray(productVariant.images) && productVariant.images.length > 0) {
-                return productVariant.images.map(img => img.id);
+                return productVariant.images.map(toImageId);
             }
 
-            if (props.images && Array.isArray(props.images) && props.images.length > 0) {
-                return props.images.map(img => img.id);
+            if (Array.isArray(props.images) && props.images.length > 0) {
+                return props.images.map(toImageId);
             }
 
             return [];
@@ -400,6 +405,7 @@ function ProductDetail(props) {
                     setIsOpen={setIsSidebarOpen}
                     handleOrder={handleModal}
                     labels={props.sidebar}
+                    discountCode={props.isDiscountCodeEnabled ? props.discountCode : null}
                 />
                 <CarouselGrid  
                     items={props.productVariants} 
@@ -480,7 +486,9 @@ ProductDetail.propTypes = {
     maxAllowedOrderQuantityErrorMessage: PropTypes.string,
     copiedText: PropTypes.string.isRequired,
     copyToClipboardText: PropTypes.string.isRequired,
-    copyTextError: PropTypes.string.isRequired
+    copyTextError: PropTypes.string.isRequired,
+    discountCode: PropTypes.string,
+    isDiscountCodeEnabled: PropTypes.bool.isRequired
 };
 
 export default ProductDetail;

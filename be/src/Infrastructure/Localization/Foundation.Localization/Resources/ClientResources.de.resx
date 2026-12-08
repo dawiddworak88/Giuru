@@ -384,4 +384,79 @@
   <data name="ClientApprovalDeletedSuccessfully" xml:space="preserve">
     <value>Zustimmung erfolgreich gelöscht.</value>
   </data>
+  <data name="DiscountCodeFormatInvalid" xml:space="preserve">
+    <value>Der Rabattcode muss 3-50 Zeichen lang sein und darf nur Buchstaben, Ziffern, Bindestriche und Unterstriche enthalten.</value>
+  </data>
+  <data name="DiscountCodeExists" xml:space="preserve">
+    <value>Ein Rabattcode mit diesem Code existiert bereits.</value>
+  </data>
+  <data name="DiscountCodeNotFound" xml:space="preserve">
+    <value>Der Rabattcode wurde nicht gefunden.</value>
+  </data>
+  <data name="DiscountCodeCodeCannotBeChanged" xml:space="preserve">
+    <value>Der Rabattcode kann nach der Erstellung nicht mehr geändert werden.</value>
+  </data>
+  <data name="DiscountCodeClientNotFound" xml:space="preserve">
+    <value>Ein oder mehrere zugewiesene Kunden wurden nicht gefunden.</value>
+  </data>
+  <data name="DiscountCodeSavedSuccessfully" xml:space="preserve">
+    <value>Rabattcode wurde erfolgreich gespeichert.</value>
+  </data>
+  <data name="DiscountCodeDeletedSuccessfully" xml:space="preserve">
+    <value>Rabattcode wurde erfolgreich gelöscht.</value>
+  </data>
+  <data name="DiscountCodes" xml:space="preserve">
+    <value>Rabattcodes</value>
+  </data>
+  <data name="DiscountCode" xml:space="preserve">
+    <value>Rabattcode</value>
+  </data>
+  <data name="AssignedClients" xml:space="preserve">
+    <value>Zugewiesene Kunden</value>
+  </data>
+  <data name="NewDiscountCode" xml:space="preserve">
+    <value>Neuer Rabattcode</value>
+  </data>
+  <data name="EditDiscountCode" xml:space="preserve">
+    <value>Rabattcode bearbeiten</value>
+  </data>
+  <data name="NavigateToDiscountCodesText" xml:space="preserve">
+    <value>Zurück zu den Rabattcodes</value>
+  </data>
+  <data name="DiscountCodeRequiredErrorMessage" xml:space="preserve">
+    <value>Der Rabattcode ist erforderlich.</value>
+  </data>
+  <data name="PricePreview" xml:space="preserve">
+    <value>Preisvorschau</value>
+  </data>
+  <data name="SelectClient" xml:space="preserve">
+    <value>Kunde auswählen</value>
+  </data>
+  <data name="SelectClientToPreviewPrices" xml:space="preserve">
+    <value>Wählen Sie einen Kunden aus, um die Preise anzuzeigen.</value>
+  </data>
+  <data name="PricesHiddenForClient" xml:space="preserve">
+    <value>Die Preise sind für diesen Kunden ausgeblendet.</value>
+  </data>
+  <data name="NoPrice" xml:space="preserve">
+    <value>Kein Preis</value>
+  </data>
+  <data name="Image" xml:space="preserve">
+    <value>Bild</value>
+  </data>
+  <data name="PriceType" xml:space="preserve">
+    <value>Preistyp</value>
+  </data>
+  <data name="Regular" xml:space="preserve">
+    <value>Regulär</value>
+  </data>
+  <data name="PricingDate" xml:space="preserve">
+    <value>Preisdatum</value>
+  </data>
+  <data name="PricingDateHelperText" xml:space="preserve">
+    <value>Leer lassen für den aktuellen Preis</value>
+  </data>
+  <data name="AllCategories" xml:space="preserve">
+    <value>Alle Kategorien</value>
+  </data>
 </root>

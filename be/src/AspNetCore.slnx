@@ -78,6 +78,11 @@
       <BuildType Solution="NoVariablesDefault|*" Project="Release" />
     </Project>
   </Folder>
+  <Folder Name="/Infrastructure/Pricing/">
+    <Project Path="Infrastructure/Pricing/Foundation.Pricing/Foundation.Pricing.csproj">
+      <BuildType Solution="NoVariablesDefault|*" Project="Release" />
+    </Project>
+  </Folder>
   <Folder Name="/Infrastructure/Search/">
     <Project Path="Infrastructure/Search/Foundation.Search/Foundation.Search.csproj">
       <BuildType Solution="NoVariablesDefault|*" Project="Release" />
@@ -169,6 +174,9 @@
       <BuildType Solution="NoVariablesDefault|*" Project="Release" />
     </Project>
     <Project Path="Tests/Giuru.MockAuth/Giuru.MockAuth.csproj">
+      <BuildType Solution="NoVariablesDefault|*" Project="Release" />
+    </Project>
+    <Project Path="Tests/Giuru.UnitTests/Giuru.UnitTests.csproj">
       <BuildType Solution="NoVariablesDefault|*" Project="Release" />
     </Project>
   </Folder>

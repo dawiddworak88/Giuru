@@ -26,6 +26,8 @@ namespace Ordering.Api.Infrastructure
             // Index for Orders to optimize filtering by IsActive, SellerId and sorting by CreatedDate
             builder.Entity<Order>(entity =>
             {
+                entity.Property(e => e.DiscountCode).HasMaxLength(64);
+
                 entity.HasIndex(e => new { e.IsActive, e.SellerId, e.CreatedDate })
                 .IncludeProperties(e => new { e.ClientName, e.OrderStatusId, e.OrderStateId });
             });
@@ -75,6 +77,18 @@ namespace Ordering.Api.Infrastructure
                         e.LastOrderItemStatusChangeId, e.MoreInfo, e.OutletQuantity, e.PictureUrl, e.Price,
                         e.ProductId, e.ProductName, e.ProductSku, e.Quantity, e.RowVersion, e.StockQuantity, e.UnitPrice
                     });
+            });
+
+            // Computed prefix of ExternalReference to search order items by reference, as nvarchar(max) can't be an index key
+            builder.Entity<OrderItem>(entity =>
+            {
+                entity.Property(e => e.ExternalReferencePrefix)
+                    .HasMaxLength(450)
+                    .HasComputedColumnSql("CONVERT(nvarchar(450), LEFT([ExternalReference], 450))", stored: false);
+
+                entity.HasIndex(e => e.ExternalReferencePrefix)
+                    .IncludeProperties(e => new { e.OrderId, e.IsActive })
+                    .IsCreatedOnline();
             });
 
             // Index for OrderStatusTranslations to optimize lookup by OrderStatusId, Language and IsActive

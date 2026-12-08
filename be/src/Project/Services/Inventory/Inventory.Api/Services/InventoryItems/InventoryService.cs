@@ -62,6 +62,8 @@ namespace Inventory.Api.Services.InventoryItems
                 throw new ConflictException(_inventoryLocalizer.GetString("InventoryOutletSaveConflict"));
             }
 
+            var previousSku = product.Sku;
+
             product.Name = serviceModel.ProductName;
             product.Sku = serviceModel.ProductSku;
             product.Ean = serviceModel.ProductEan;
@@ -79,7 +81,7 @@ namespace Inventory.Api.Services.InventoryItems
 
             var upsertedInventoryMessage = new UpsertedInventoryAvailabilityIntegrationEvent
             {
-                ProductSkus = [product.Sku]
+                ProductSkus = previousSku != product.Sku ? [previousSku, product.Sku] : [product.Sku]
             };
 
             _eventBus.Publish(upsertedInventoryMessage);
@@ -172,6 +174,11 @@ namespace Inventory.Api.Services.InventoryItems
 
                     if (product is not null)
                     {
+                        if (string.IsNullOrWhiteSpace(product.Sku) is false && product.Sku != item.ProductSku)
+                        {
+                            changedProductSkus.Add(product.Sku);
+                        }
+
                         hasChanged = hasChanged
                             || product.Ean != item.ProductEan
                             || product.Sku != item.ProductSku
@@ -493,13 +500,30 @@ namespace Inventory.Api.Services.InventoryItems
             inventory.IsActive = false;
 
             await _context.SaveChangesAsync();
+
+            var productSku = await _context.Products
+                .Where(x => x.Id == inventory.ProductId)
+                .Select(x => x.Sku)
+                .FirstOrDefaultAsync();
+
+            if (string.IsNullOrWhiteSpace(productSku) is false)
+            {
+                var upsertedInventoryMessage = new UpsertedInventoryAvailabilityIntegrationEvent
+                {
+                    ProductSkus = [productSku]
+                };
+
+                _eventBus.Publish(upsertedInventoryMessage);
+            }
         }
 
         public PagedResults<IEnumerable<InventorySumServiceModel>> GetAvailableProductsInventories(GetInventoriesServiceModel model)
         {
-            var inventoryItems = _context.Inventory.Where(x => x.IsActive)
+            var inventoryItems = _context.Inventory.Where(x => x.IsActive && x.Product.IsActive)
                     .Include(x => x.Product)
                     .AsSingleQuery()
+                    .OrderBy(x => x.ProductId)
+                    .ThenBy(x => x.Id)
                     .Select(y => new InventorySumServiceModel
                     {
                         ProductId = y.ProductId,
@@ -543,64 +567,92 @@ namespace Inventory.Api.Services.InventoryItems
             };
         }
 
-        public async Task UpdateInventoryQuantity(Guid? productId, double bookedQuantity)
+        public async Task<InventoryUpdateResultServiceModel> UpdateInventoryQuantity(Guid productId, double bookedQuantity)
         {
-            if (productId is null || bookedQuantity <= 0) return;
+            const double Tolerance = 0.0001;
 
             var inventories = await _context.Inventory
-                .Where(x => x.ProductId == productId && x.IsActive)
-                .OrderBy(x => x.CreatedDate)
-                .AsNoTracking()
-                .ToListAsync();
+                    .Where(x => x.ProductId == productId && x.IsActive)
+                    .OrderBy(x => x.CreatedDate)
+                    .AsNoTracking()
+                    .ToListAsync();
 
             if (inventories.Any() is false)
             {
                 _logger.LogError($"UpdateInventoryQuantity: no active inventory rows found for ProductId {productId}");
-
                 throw new ConflictException(_inventoryLocalizer.GetString("InventoryOutletNotFound"));
             }
-
-            var totalAvailableQuantity = inventories.Sum(x => x.AvailableQuantity);
-            if (bookedQuantity > totalAvailableQuantity)
-                throw new ConflictException(_inventoryLocalizer.GetString("InventoryOutletQuantityConflict"));
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
+                var previousQuantity = inventories.Sum(x => x.AvailableQuantity);
+
+                if (bookedQuantity - previousQuantity > Tolerance)
+                {
+                    throw new ConflictException(_inventoryLocalizer.GetString("InventoryOutletQuantityConflict"));
+                }
+
                 var remainingToAllocate = bookedQuantity;
+                var now = DateTime.UtcNow;
 
                 foreach (var item in inventories)
                 {
-                    if (remainingToAllocate <= 0) break;
+                    if (remainingToAllocate <= Tolerance)
+                    {
+                        break;
+                    }
 
-                    var liveQuantity = await _context.Inventory
-                        .Where(x => x.Id == item.Id && x.IsActive)
-                        .AsNoTracking()
-                        .Select(x => x.AvailableQuantity)
-                        .FirstOrDefaultAsync();
+                    var toDeduct = Math.Min(item.AvailableQuantity, remainingToAllocate);
 
-                    if (liveQuantity <= 0) continue;
-
-                    var toDeduct = Math.Min(liveQuantity, remainingToAllocate);
+                    if (toDeduct <= Tolerance)
+                    {
+                        continue;
+                    }
 
                     var affected = await _context.Database.ExecuteSqlRawAsync(
-                        @"UPDATE Inventory 
+                        @"UPDATE Inventory
                           SET AvailableQuantity = AvailableQuantity - {0},
                               LastModifiedDate = {1}
-                          WHERE Id = {2} 
+                          WHERE Id = {2}
+                            AND IsActive = 1
                             AND AvailableQuantity >= {0}",
-                        toDeduct, DateTime.UtcNow, item.Id);
+                        toDeduct, now, item.Id);
 
-                    if (affected == 0) continue;
+                    if (affected == 0)
+                    {
+                        continue;
+                    }
 
                     remainingToAllocate -= toDeduct;
                 }
 
-                if (remainingToAllocate > 0)
+                if (remainingToAllocate > Tolerance)
+                {
                     throw new ConflictException(_inventoryLocalizer.GetString("InventoryOutletQuantityConflict"));
+                }
+
+                var newQuantity = await _context.Inventory
+                    .Where(x => x.ProductId == productId && x.IsActive)
+                    .AsNoTracking()
+                    .SumAsync(x => x.AvailableQuantity);
+
+                var productSku = await _context.Products
+                    .Where(x => x.Id == productId)
+                    .Select(x => x.Sku)
+                    .FirstOrDefaultAsync();
 
                 await transaction.CommitAsync();
+
+                return new InventoryUpdateResultServiceModel
+                {
+                    ProductId = productId,
+                    ProductSku = productSku,
+                    PreviousQuantity = previousQuantity,
+                    NewQuantity = newQuantity,
+                    WentOutOfStock = previousQuantity > Tolerance && newQuantity <= Tolerance
+                };
             }
             catch
             {

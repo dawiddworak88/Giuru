@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Media.Api.Services.Media;
 using Media.Api.Services.Checksums;
+using Media.Api.Services.Pdfs;
 using Foundation.EventBusRabbitMq;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
@@ -22,6 +23,7 @@ namespace Media.Api.DependencyInjection
             services.AddScoped<IMediaService, MediaService>();
             services.AddScoped<IMediaRepository, MediaRepository>();
             services.AddScoped<IChecksumService, ChecksumService>();
+            services.AddHttpClient<IPdfService, PdfService>(x => x.Timeout = TimeSpan.FromSeconds(60));
         }
 
         public static void RegisterDatabaseDependencies(this IServiceCollection services, IConfiguration configuration)
