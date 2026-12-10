@@ -28,11 +28,11 @@ namespace Foundation.Security.DependencyInjection
                     .UnsafeEval()
                 )
                 .ImageSources(s => s.Self()
-                    .CustomSources("data:", "https", "http:", "blob:"))
+                    .CustomSources("data:", "https:", "http:", "blob:"))
                 .ConnectSources(s => s.Self()
                     .CustomSources("data:", "https:", "http:", "blob:"))
                 .WorkerSources(s => s.Self()
-                    .CustomSources("blob:")));
+                    .CustomSources("*", "blob:")));
 
             app.Use(async (context, next) =>
             {
