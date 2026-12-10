@@ -55,6 +55,8 @@ namespace Media.Api.Services.Media
 
         public async Task<Guid> CreateFileAsync(CreateMediaItemServiceModel serviceModel)
         {
+            EnsureFileSizeAllowed(serviceModel.File);
+
             var checksum = _checksumService.GetMd5(serviceModel.File);
 
             var existingMediaItemVersion = _context.MediaItemVersions.FirstOrDefault(x => x.Checksum == checksum && x.Filename == Path.GetFileNameWithoutExtension(serviceModel.File.FileName) && x.IsActive);
@@ -104,6 +106,8 @@ namespace Media.Api.Services.Media
 
         public async Task<Guid> UpdateFileAsync(UpdateMediaItemServiceModel serviceModel)
         {
+            EnsureFileSizeAllowed(serviceModel.File);
+
             var existingMediaItemVersion = _context.MediaItemVersions.Where(x => x.MediaItemId == serviceModel.Id.Value && x.IsActive).OrderBy(o => o.Version);
 
             if (existingMediaItemVersion is not null)
@@ -138,6 +142,16 @@ namespace Media.Api.Services.Media
             }
 
             return existingMediaItemVersion.FirstOrDefault().MediaItemId;
+        }
+
+        // Covers direct and chunked uploads: both chunk-completion paths end in CreateFileAsync or UpdateFileAsync.
+        private void EnsureFileSizeAllowed(IFormFile file)
+        {
+            if (string.Equals(Path.GetExtension(file.FileName), MediaConstants.Limits.Model3DExtension, StringComparison.OrdinalIgnoreCase)
+                && file.Length > MediaConstants.Limits.Model3DFileSizeLimit)
+            {
+                throw new CustomException(_mediaResources.GetString("FileSizeLimitExceeded"), (int)HttpStatusCode.UnprocessableEntity);
+            }
         }
 
         public MediaFileServiceModel GetFile(Guid? mediaId)

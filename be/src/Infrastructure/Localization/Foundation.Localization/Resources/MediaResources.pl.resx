@@ -153,4 +153,7 @@
   <data name="InvalidFileName" xml:space="preserve">
     <value>Nieprawidłowa nazwa pliku.</value>
   </data>
+  <data name="FileSizeLimitExceeded" xml:space="preserve">
+    <value>Plik modelu 3D przekracza maksymalny rozmiar 25 MB.</value>
+  </data>
 </root>
