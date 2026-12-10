@@ -283,7 +283,6 @@ namespace Catalog.Api.Services.Products
                 await _context.ProductFiles.AddAsync(productFile.FillCommonProperties());
             }
 
-            // Models3D is a newer field: clients that don't send it (null) keep the existing 3D models; an explicit list, including [], replaces them.
             if (model.Models3D is not null)
             {
                 var product3DModels = _context.Product3DModels.Where(x => x.ProductId == model.Id && x.IsActive);

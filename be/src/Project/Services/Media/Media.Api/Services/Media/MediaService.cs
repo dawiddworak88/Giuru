@@ -145,7 +145,6 @@ namespace Media.Api.Services.Media
             return existingMediaItemVersion.FirstOrDefault().MediaItemId;
         }
 
-        // Covers direct and chunked uploads: both chunk-completion paths end in CreateFileAsync or UpdateFileAsync.
         private void EnsureFileSizeAllowed(IFormFile file)
         {
             if (string.Equals(Path.GetExtension(file.FileName), MediaConstants.Limits.Model3DExtension, StringComparison.OrdinalIgnoreCase)
