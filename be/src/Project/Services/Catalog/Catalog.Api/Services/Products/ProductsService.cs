@@ -283,22 +283,26 @@ namespace Catalog.Api.Services.Products
                 await _context.ProductFiles.AddAsync(productFile.FillCommonProperties());
             }
 
-            var product3DModels = _context.Product3DModels.Where(x => x.ProductId == model.Id && x.IsActive);
-
-            foreach (var product3DModel in product3DModels.OrEmptyIfNull())
+            // Models3D is a newer field: clients that don't send it (null) keep the existing 3D models; an explicit list, including [], replaces them.
+            if (model.Models3D is not null)
             {
-                _context.Product3DModels.Remove(product3DModel);
-            }
+                var product3DModels = _context.Product3DModels.Where(x => x.ProductId == model.Id && x.IsActive);
 
-            foreach (var model3DId in model.Models3D.OrEmptyIfNull())
-            {
-                var product3DModel = new Product3DModel
+                foreach (var product3DModel in product3DModels)
                 {
-                    MediaId = model3DId,
-                    ProductId = product.Id
-                };
+                    _context.Product3DModels.Remove(product3DModel);
+                }
 
-                await _context.Product3DModels.AddAsync(product3DModel.FillCommonProperties());
+                foreach (var model3DId in model.Models3D)
+                {
+                    var product3DModel = new Product3DModel
+                    {
+                        MediaId = model3DId,
+                        ProductId = product.Id
+                    };
+
+                    await _context.Product3DModels.AddAsync(product3DModel.FillCommonProperties());
+                }
             }
 
             var message = new UpdatedProductIntegrationEvent
