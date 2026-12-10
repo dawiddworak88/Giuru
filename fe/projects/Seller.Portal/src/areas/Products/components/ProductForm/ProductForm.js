@@ -359,6 +359,7 @@ function ProductForm(props) {
                                 name="models3D"
                                 label={props.productModels3DLabel}
                                 multiple={false}
+                                sizeLimit={props.model3DFileSizeLimit}
                                 fileSizeLimitErrorMessage={props.fileSizeLimitErrorMessage}
                                 generalErrorMessage={props.generalErrorMessage}
                                 deleteLabel={props.deleteLabel}
@@ -492,7 +493,8 @@ ProductForm.propTypes = {
     saveMediaChunkCompleteUrl: PropTypes.string,
     productsSuggestionUrl: PropTypes.string.isRequired,
     fileSizeLimitErrorMessage: PropTypes.string,
-    videoFileSizeLimit: PropTypes.number
+    videoFileSizeLimit: PropTypes.number,
+    model3DFileSizeLimit: PropTypes.number
 };
 
 export default ProductForm;

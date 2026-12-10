@@ -59,6 +59,7 @@ namespace Seller.Web.Areas.Products.ViewModels
         public ListItemViewModel PrimaryProduct { get; set; }
         public string ProductsSuggestionUrl { get; set; }
         public long VideoFileSizeLimit { get; set; }
+        public long Model3DFileSizeLimit { get; set; }
         public string FileSizeLimitErrorMessage { get; set; }
     }
 }

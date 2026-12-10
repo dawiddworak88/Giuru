@@ -75,6 +75,7 @@ namespace Seller.Web.Areas.ModelBuilders.Products
                 IsUploadInChunksEnabled = true,
                 ChunkSize = MediaConstants.DefaultChunkSize,
                 VideoFileSizeLimit = ProductsConstants.Limits.VideoFileSizeLimit,
+                Model3DFileSizeLimit = ProductsConstants.Limits.Model3DFileSizeLimit,
                 FileSizeLimitErrorMessage = _globalLocalizer.GetString("FileSizeLimit"),
                 SaveText = _globalLocalizer.GetString("SaveText"),
                 SaveUrl = _linkGenerator.GetPathByAction("Index", "ProductsApi", new { Area = "Products", culture = CultureInfo.CurrentUICulture.Name }),
