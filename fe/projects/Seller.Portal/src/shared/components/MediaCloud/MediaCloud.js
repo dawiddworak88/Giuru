@@ -46,6 +46,16 @@ function MediaCloud(props) {
             }
         }
 
+        if (props.sizeLimit) {
+            const oversizedFile = acceptedFiles.find(file => file.size > props.sizeLimit);
+
+            if (oversizedFile) {
+                toast.error(props.fileSizeLimitErrorMessage);
+                dispatch({ type: "SET_IS_LOADING", payload: false });
+                return;
+            }
+        }
+
         if (props.multiple) {
             if (props.isUploadInChunksEnabled) {
                 setFilesToUploadInChunks(acceptedFiles);
@@ -404,6 +414,7 @@ MediaCloud.propTypes = {
     chunkSize: PropTypes.number,
     files: PropTypes.array,
     videoSizeLimit: PropTypes.number,
+    sizeLimit: PropTypes.number,
     fileSizeLimitErrorMessage: PropTypes.string
 };
 

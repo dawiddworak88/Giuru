@@ -113,6 +113,7 @@ namespace Seller.Web.Areas.Clients.ApiControllers
                 model.PrimaryProductId,
                 model.CategoryId,
                 model.Images.OrEmptyIfNull().Select(x => x.Id),
+                model.Models3D.OrEmptyIfNull().Select(x => x.Id),
                 model.Files.OrEmptyIfNull().Select(x => x.Id),
                 model.Ean,
                 model.FulfillmentTime,

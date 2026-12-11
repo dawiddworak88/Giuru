@@ -69,6 +69,7 @@ namespace Buyer.Web.Areas.Products.ViewModels.Products
         public IEnumerable<BasketItem> OrderItems { get; set; }
         public IEnumerable<Guid> Images { get; set; }
         public IEnumerable<ProductMediaItemViewModel> MediaItems { get; set; }
+        public IEnumerable<ProductMediaItemViewModel> Models3D { get; set; }
         public IEnumerable<ProductFeatureViewModel> Features { get; set; }
         public IEnumerable<CarouselGridItemViewModel> ProductVariants { get; set; }
     }
