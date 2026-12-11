@@ -468,7 +468,7 @@ function ProductDetail(props) {
                     title={props.title}
                     index={activeMediaItemIndex}
                 />
-                {model3D &&
+                {model3D && is3DModalOpen &&
                     <Product3dModelModal
                         isOpen={is3DModalOpen}
                         handleClose={handleClose3DModelModal}
