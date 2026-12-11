@@ -3,6 +3,7 @@ using Media.Api.ServicesModels;
 using Media.Api.v1.Areas.Media.ResultModels;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Media.Api.Services.Media
@@ -19,6 +20,8 @@ namespace Media.Api.Services.Media
         Task DeleteAsync(DeleteFileServiceModel model);
         MediaFileServiceModel GetFile(Guid? mediaId);
         MediaFileServiceModel GetFileVersion(Guid? versionId);
+        Task<MediaFileStreamServiceModel> GetFileStreamAsync(Guid? mediaId, CancellationToken cancellationToken);
+        Task<MediaFileStreamServiceModel> GetFileVersionStreamAsync(Guid? versionId, CancellationToken cancellationToken);
         Task CreateFileChunkAsync(CreateFileChunkServiceModel model);
         Task<Guid> CreateFileFromChunksAsync(CreateMediaItemFromChunksServiceModel model);
         Task<Guid> UpdateFileFromChunksAsync(UpdateMediaItemFromChunksServiceModel model);

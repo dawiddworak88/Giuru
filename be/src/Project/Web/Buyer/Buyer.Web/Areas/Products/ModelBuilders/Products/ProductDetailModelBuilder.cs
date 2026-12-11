@@ -220,40 +220,74 @@ namespace Buyer.Web.Areas.Products.ModelBuilders.Products
                         : null;
                 }
 
-                var imagesMediaItems = await _mediaItemsRepository.GetMediaItemsAsync(
-                    componentModel.Token,
-                    componentModel.Language,
-                    product.Images,
-                    PaginationConstants.DefaultPageIndex,
-                    PaginationConstants.DefaultPageSize);
-
                 var mediaItems = new List<ProductMediaItemViewModel>();
 
-                foreach (var mediaItemId in product.Images.OrEmptyIfNull())
+                if (product.Images.OrEmptyIfNull().Any())
                 {
-                    var mediaItem = imagesMediaItems.FirstOrDefault(x =>  x.Id == mediaItemId);
+                    var imagesMediaItems = await _mediaItemsRepository.GetMediaItemsAsync(
+                        componentModel.Token,
+                        componentModel.Language,
+                        product.Images,
+                        PaginationConstants.DefaultPageIndex,
+                        PaginationConstants.DefaultPageSize);
 
-                    if (mediaItem is not null)
+                    foreach (var mediaItemId in product.Images)
                     {
-                        var mediaItemViewModel = new ProductMediaItemViewModel
-                        {
-                            MediaSrc = _mediaService.GetMediaUrl(mediaItemId),
-                            MediaAlt = mediaItem.Description,
-                            MimeType = mediaItem.MimeType,
-                            Sources = new List<SourceViewModel>
-                            {
-                                new SourceViewModel { Media = MediaConstants.FullHdMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 1366) },
-                                new SourceViewModel { Media = MediaConstants.DesktopMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 470) },
-                                new SourceViewModel { Media = MediaConstants.TabletMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 342) },
-                                new SourceViewModel { Media = MediaConstants.MobileMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 768) }
-                            }
-                        };
+                        var mediaItem = imagesMediaItems.FirstOrDefault(x => x.Id == mediaItemId);
 
-                        mediaItems.Add(mediaItemViewModel);
+                        if (mediaItem is not null)
+                        {
+                            var mediaItemViewModel = new ProductMediaItemViewModel
+                            {
+                                MediaSrc = _mediaService.GetMediaUrl(mediaItemId),
+                                MediaAlt = mediaItem.Description,
+                                MimeType = mediaItem.MimeType,
+                                Sources = new List<SourceViewModel>
+                                {
+                                    new SourceViewModel { Media = MediaConstants.FullHdMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 1366) },
+                                    new SourceViewModel { Media = MediaConstants.DesktopMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 470) },
+                                    new SourceViewModel { Media = MediaConstants.TabletMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 342) },
+                                    new SourceViewModel { Media = MediaConstants.MobileMediaQuery, Srcset = _mediaService.GetMediaUrl(mediaItemId, 768) }
+                                }
+                            };
+
+                            mediaItems.Add(mediaItemViewModel);
+                        }
                     }
-                }                
+                }
 
                 viewModel.MediaItems = mediaItems;
+
+                var model3DItems = new List<ProductMediaItemViewModel>();
+
+                if (product.Models3D.OrEmptyIfNull().Any())
+                {
+                    var modelsMediaItems = await _mediaItemsRepository.GetMediaItemsAsync(
+                        componentModel.Token,
+                        componentModel.Language,
+                        product.Models3D,
+                        PaginationConstants.DefaultPageIndex,
+                        PaginationConstants.DefaultPageSize);
+
+                    foreach (var model3DId in product.Models3D)
+                    {
+                        var model3D = modelsMediaItems.FirstOrDefault(x => x.Id == model3DId);
+
+                        if (model3D is not null)
+                        {
+                            var model3DViewModel = new ProductMediaItemViewModel
+                            {
+                                MediaSrc = _mediaService.GetMediaUrl(model3DId),
+                                MediaAlt = model3D.Description,
+                                MimeType = model3D.MimeType,
+                            };
+
+                            model3DItems.Add(model3DViewModel);
+                        }
+                    }
+                }
+
+                viewModel.Models3D = model3DItems;
 
                 var productFiles = await _productsRepository.GetProductFilesAsync(componentModel.Token, componentModel.Language, componentModel.Id, FilesConstants.DefaultPageIndex, FilesConstants.DefaultPageSize, null, $"{nameof(ProductFile.CreatedDate)} desc");
 

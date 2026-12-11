@@ -149,5 +149,11 @@ namespace Media.Api.Definitions
         {
             public const string TempPath = "./Temp";
         }
+
+        public struct Limits
+        {
+            public const string Model3DExtension = ".glb";
+            public const long Model3DFileSizeLimit = 25_000_000;
+        }
     }
 }
