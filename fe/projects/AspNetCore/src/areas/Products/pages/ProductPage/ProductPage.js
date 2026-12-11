@@ -1,6 +1,7 @@
 import React from "react";
 import { ToastContainer } from "react-toastify";
-import AppThemeProvider from "../../../../shared/components/AppThemeProvider/AppThemeProvider";
+import { ThemeProvider } from "@mui/material/styles";
+import GlobalHelper from "../../../../shared/helpers/globals/GlobalHelper";
 import LocaleHelper from "../../../../shared/helpers/globals/LocaleHelper";
 import Store from "../../../../shared/stores/Store";
 import Header from "../../../../shared/components/Header/Header";
@@ -15,7 +16,7 @@ function ProductPage(props) {
   LocaleHelper.setMomentLocale(props.locale);
 
   return (
-    <AppThemeProvider locale={props.locale}>
+    <ThemeProvider theme={GlobalHelper.initMuiTheme(props.locale)}>
       <ToastContainer />
       <Store>
         <div className="category-page">
@@ -29,7 +30,7 @@ function ProductPage(props) {
           <Footer {...props.footer}></Footer>
         </div>
       </Store>
-    </AppThemeProvider>
+    </ThemeProvider>
   );
 }
 

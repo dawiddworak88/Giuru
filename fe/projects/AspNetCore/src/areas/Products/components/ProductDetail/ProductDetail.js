@@ -191,6 +191,7 @@ function ProductDetail(props) {
                             <Button
                                 disableRipple
                                 className="product-detail__3d-modal-button"
+                                aria-label={props.visualization3dText}
                                 onClick={() => setIs3DModalOpen(true)}
                             >
                                 <Cube />

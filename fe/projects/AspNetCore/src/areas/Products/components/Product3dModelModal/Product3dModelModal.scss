@@ -1,10 +1,12 @@
 .modal-3d-model {
-  padding: 0.5rem;
-  margin: 1rem;
-  max-width: 100%;
+  &.MuiDialog-paper {
+    padding: 0.5rem;
+    margin: 1rem;
+    max-width: 100%;
 
-  @media only screen and (min-width: $tablet) {
-    padding: 1.5rem;
+    @media only screen and (min-width: $tablet) {
+      padding: 1.5rem;
+    }
   }
 
   &__wrapper {
@@ -28,7 +30,7 @@
 
   }
 
-  &__close-button {
+  & &__close-button {
     position: absolute;
     color: black;
     top: 0.5rem;
