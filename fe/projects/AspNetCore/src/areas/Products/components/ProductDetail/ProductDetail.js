@@ -474,6 +474,7 @@ function ProductDetail(props) {
                         handleClose={handleClose3DModelModal}
                         modelSrc={model3D.mediaSrc}
                         modelAlt={model3D.mediaAlt}
+                        closeLabel={props.closeLabel}
                     />
                 }
             </div>

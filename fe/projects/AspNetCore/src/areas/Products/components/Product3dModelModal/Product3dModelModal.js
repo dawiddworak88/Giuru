@@ -4,7 +4,7 @@ import { Close } from "@mui/icons-material";
 import { useEffect } from 'react';
 
 function Product3dModelModal(props) {
-  const { isOpen, handleClose, modelSrc, modelAlt } = props;
+  const { isOpen, handleClose, modelSrc, modelAlt, closeLabel } = props;
 
   useEffect(() => {
     import('@google/model-viewer');
@@ -31,6 +31,7 @@ function Product3dModelModal(props) {
       <Button
         disableRipple
         onClick={handleClose}
+        aria-label={closeLabel}
         className="modal-3d-model__close-button"
       >
         <Close />

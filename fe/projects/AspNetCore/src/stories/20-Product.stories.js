@@ -243,6 +243,7 @@ var productDetail = {
   copyTextError: "Copying failed",
   copiedText: "Copied",
   visualization3dText: "See the 3D visualization",
+  closeLabel: "Close",
   toastSuccessAddProductToBasket: {
     title: "Success added product to basket",
     basketUrl: "#",
