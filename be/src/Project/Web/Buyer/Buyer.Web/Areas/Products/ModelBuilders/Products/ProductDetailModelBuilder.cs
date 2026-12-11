@@ -151,6 +151,8 @@ namespace Buyer.Web.Areas.Products.ModelBuilders.Products
                 CopiedText = _globalLocalizer.GetString("CopiedText"),
                 CopyTextError = _globalLocalizer.GetString("CopyTextError"),
                 CopyToClipboardText = _globalLocalizer.GetString("CopyToClipboardText"),
+                Visualization3dText = _productLocalizer.GetString("Visualization3d"),
+                CloseLabel = _globalLocalizer.GetString("Close"),
                 GetProductPriceUrl = _linkGenerator.GetPathByAction("GetPrice", "ProductsApi", new { Area = "Products", culture = CultureInfo.CurrentUICulture.Name }),
                 MinOrderQuantityErrorMessage = _globalLocalizer.GetString("MinOrderQuantity"),
                 IsDiscountCodeEnabled = _options.Value.IsGrulaConfigured
@@ -277,7 +279,7 @@ namespace Buyer.Web.Areas.Products.ModelBuilders.Products
                         {
                             var model3DViewModel = new ProductMediaItemViewModel
                             {
-                                MediaSrc = _mediaService.GetMediaUrl(model3DId),
+                                MediaSrc = _mediaService.GetNonCdnMediaUrl(model3DId),
                                 MediaAlt = model3D.Description,
                                 MimeType = model3D.MimeType,
                             };

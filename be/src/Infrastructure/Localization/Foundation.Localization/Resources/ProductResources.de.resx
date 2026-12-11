@@ -330,4 +330,7 @@
   <data name="ProductModels3DLabel" xml:space="preserve">
     <value>3D-Modell</value>
   </data>
+  <data name="Visualization3d" xml:space="preserve">
+    <value>3D-Visualisierung ansehen</value>
+  </data>
 </root>
