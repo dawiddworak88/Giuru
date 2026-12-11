@@ -278,7 +278,7 @@ namespace Buyer.Web.Areas.Products.ModelBuilders.Products
                         {
                             var model3DViewModel = new ProductMediaItemViewModel
                             {
-                                MediaSrc = _mediaService.GetMediaUrl(model3DId),
+                                MediaSrc = _mediaService.GetNonCdnMediaUrl(model3DId),
                                 MediaAlt = model3D.Description,
                                 MimeType = model3D.MimeType,
                             };
