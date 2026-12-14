@@ -281,6 +281,7 @@ namespace Buyer.Web.Areas.Products.ModelBuilders.Products
                         {
                             var model3DViewModel = new ProductMediaItemViewModel
                             {
+                                // The .glb file must reach the browser unchanged; the CDN applies image transformations (q_auto/f_auto) that break it.
                                 MediaSrc = _mediaService.GetNonCdnMediaUrl(model3DId),
                                 MediaAlt = model3D.Description,
                                 MimeType = model3D.MimeType,
