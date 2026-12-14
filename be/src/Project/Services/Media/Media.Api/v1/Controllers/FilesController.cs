@@ -49,17 +49,17 @@ namespace Media.Api.v1.Controllers
         [HttpGet, MapToApiVersion("1.0")]
         [AllowAnonymous]
         [Route("{mediaId}")]
-        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof (FileContentResult))]
+        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FileStreamResult))]
         [ProducesResponseType((int)HttpStatusCode.BadRequest)]
-        public IActionResult Get(Guid? mediaId)
+        public async Task<IActionResult> Get(Guid? mediaId, CancellationToken cancellationToken)
         {
-            var mediaFile = _mediaService.GetFile(mediaId);
+            var mediaFile = await _mediaService.GetFileStreamAsync(mediaId, cancellationToken);
 
             if (mediaFile != null)
             {
                 this.Response.Headers[HeaderNames.CacheControl] = "public,max-age=" + CacheControlConstants.CacheControlMaxAgeSeconds;
 
-                return this.File(mediaFile.File, mediaFile.ContentType, mediaFile.Filename);
+                return this.File(mediaFile.Stream, mediaFile.ContentType, mediaFile.Filename, enableRangeProcessing: true);
             }
 
             return this.BadRequest();
@@ -73,17 +73,17 @@ namespace Media.Api.v1.Controllers
         [HttpGet, MapToApiVersion("1.0")]
         [AllowAnonymous]
         [Route("version/{versionId}")]
-        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FileContentResult))]
+        [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FileStreamResult))]
         [ProducesResponseType((int)HttpStatusCode.BadRequest)]
-        public IActionResult GetFileVersion(Guid? versionId)
+        public async Task<IActionResult> GetFileVersion(Guid? versionId, CancellationToken cancellationToken)
         {
-            var mediaVersionFile = _mediaService.GetFileVersion(versionId);
+            var mediaVersionFile = await _mediaService.GetFileVersionStreamAsync(versionId, cancellationToken);
 
             if (mediaVersionFile is not null)
             {
                 this.Response.Headers[HeaderNames.CacheControl] = "public,max-age=" + CacheControlConstants.CacheControlMaxAgeSeconds;
 
-                return this.File(mediaVersionFile.File, mediaVersionFile.ContentType, mediaVersionFile.Filename);
+                return this.File(mediaVersionFile.Stream, mediaVersionFile.ContentType, mediaVersionFile.Filename, enableRangeProcessing: true);
             }
 
             return this.BadRequest();

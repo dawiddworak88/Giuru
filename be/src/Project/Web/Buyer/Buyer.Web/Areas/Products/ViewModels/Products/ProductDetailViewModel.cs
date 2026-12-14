@@ -55,6 +55,10 @@ namespace Buyer.Web.Areas.Products.ViewModels.Products
         public string CopiedText { get; set; }
         public string CopyTextError { get; set; }
         public string CopyToClipboardText { get; set; }
+        public string Visualization3dText { get; set; }
+        public string CloseLabel { get; set; }
+        public string LoadingLabel { get; set; }
+        public string Model3dLoadErrorText { get; set; }
         public int? MaxAllowedOrderQuantity { get; set; }
         public string MaxAllowedOrderQuantityErrorMessage { get; set; }
         public SuccessAddProductToBasketViewModel ToastSuccessAddProductToBasket { get; set; }
@@ -69,6 +73,7 @@ namespace Buyer.Web.Areas.Products.ViewModels.Products
         public IEnumerable<BasketItem> OrderItems { get; set; }
         public IEnumerable<Guid> Images { get; set; }
         public IEnumerable<ProductMediaItemViewModel> MediaItems { get; set; }
+        public IEnumerable<ProductMediaItemViewModel> Models3D { get; set; }
         public IEnumerable<ProductFeatureViewModel> Features { get; set; }
         public IEnumerable<CarouselGridItemViewModel> ProductVariants { get; set; }
     }

@@ -128,6 +128,17 @@ namespace Catalog.Api.Services.Products
                 await _context.ProductFiles.AddAsync(productFile.FillCommonProperties());
             }
 
+            foreach (var model3DId in model.Models3D.OrEmptyIfNull())
+            {
+                var product3DModel = new Product3DModel
+                {
+                    MediaId = model3DId,
+                    ProductId = product.Id
+                };
+
+                await _context.Product3DModels.AddAsync(product3DModel.FillCommonProperties());
+            }
+
             await _context.SaveChangesAsync();
 
             await _productIndexingRepository.IndexAsync(product.Id);
@@ -270,6 +281,27 @@ namespace Catalog.Api.Services.Products
                 };
 
                 await _context.ProductFiles.AddAsync(productFile.FillCommonProperties());
+            }
+
+            if (model.Models3D is not null)
+            {
+                var product3DModels = _context.Product3DModels.Where(x => x.ProductId == model.Id && x.IsActive);
+
+                foreach (var product3DModel in product3DModels)
+                {
+                    _context.Product3DModels.Remove(product3DModel);
+                }
+
+                foreach (var model3DId in model.Models3D)
+                {
+                    var product3DModel = new Product3DModel
+                    {
+                        MediaId = model3DId,
+                        ProductId = product.Id
+                    };
+
+                    await _context.Product3DModels.AddAsync(product3DModel.FillCommonProperties());
+                }
             }
 
             var message = new UpdatedProductIntegrationEvent
@@ -506,6 +538,7 @@ namespace Catalog.Api.Services.Products
                 PrimaryProductId = searchResultItem.PrimaryProductId,
                 PrimaryProductSku = searchResultItem.PrimaryProductSku,
                 Images = searchResultItem.Images,
+                Models3D = searchResultItem.Models3D,
                 Files = searchResultItem.Files,
                 Videos = searchResultItem.Videos,
                 SellerId = searchResultItem.SellerId,

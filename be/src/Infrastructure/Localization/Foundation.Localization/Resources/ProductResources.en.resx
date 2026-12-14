@@ -327,4 +327,13 @@
   <data name="ProductDeleteOutletConflict" xml:space="preserve">
     <value>The product cannot be deleted while it is on outlet.</value>
   </data>
+  <data name="ProductModels3DLabel" xml:space="preserve">
+    <value>3D model</value>
+  </data>
+  <data name="Visualization3d" xml:space="preserve">
+    <value>See the 3D visualization</value>
+  </data>
+  <data name="Model3dLoadError" xml:space="preserve">
+    <value>The 3D model could not be loaded. Please try again later.</value>
+  </data>
 </root>

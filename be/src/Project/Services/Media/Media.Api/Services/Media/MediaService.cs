@@ -1,6 +1,7 @@
 ﻿using Media.Api.Infrastructure;
 using Media.Api.v1.Areas.Media.ResultModels;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
 using Media.Api.ServicesModels;
@@ -55,6 +56,8 @@ namespace Media.Api.Services.Media
 
         public async Task<Guid> CreateFileAsync(CreateMediaItemServiceModel serviceModel)
         {
+            EnsureFileSizeAllowed(serviceModel.File);
+
             var checksum = _checksumService.GetMd5(serviceModel.File);
 
             var existingMediaItemVersion = _context.MediaItemVersions.FirstOrDefault(x => x.Checksum == checksum && x.Filename == Path.GetFileNameWithoutExtension(serviceModel.File.FileName) && x.IsActive);
@@ -104,6 +107,8 @@ namespace Media.Api.Services.Media
 
         public async Task<Guid> UpdateFileAsync(UpdateMediaItemServiceModel serviceModel)
         {
+            EnsureFileSizeAllowed(serviceModel.File);
+
             var existingMediaItemVersion = _context.MediaItemVersions.Where(x => x.MediaItemId == serviceModel.Id.Value && x.IsActive).OrderBy(o => o.Version);
 
             if (existingMediaItemVersion is not null)
@@ -140,42 +145,81 @@ namespace Media.Api.Services.Media
             return existingMediaItemVersion.FirstOrDefault().MediaItemId;
         }
 
+        private void EnsureFileSizeAllowed(IFormFile file)
+        {
+            if (string.Equals(Path.GetExtension(file.FileName), MediaConstants.Limits.Model3DExtension, StringComparison.OrdinalIgnoreCase)
+                && file.Length > MediaConstants.Limits.Model3DFileSizeLimit)
+            {
+                throw new CustomException(_mediaResources.GetString("FileSizeLimitExceeded"), (int)HttpStatusCode.UnprocessableEntity);
+            }
+        }
+
         public MediaFileServiceModel GetFile(Guid? mediaId)
         {
-            if (mediaId.HasValue)
+            var mediaItem = GetLatestFileItem(mediaId);
+
+            if (mediaItem is not null)
             {
-                var mediaItem = (from m in _context.MediaItems
-                                 join mv in _context.MediaItemVersions on m.Id equals mv.MediaItemId
-                                 where m.Id == mediaId.Value && m.IsActive == true && mv.IsActive && m.IsProtected == false
-                                 orderby mv.Version descending
-                                 select new MediaFileItemServiceModel
-                                 {
-                                     Id = m.Id,
-                                     VersionId = mv.Id,
-                                     ContentType = mv.MimeType,
-                                     Filename = mv.Filename,
-                                     Extension = mv.Extension,
-                                     Folder = mv.Folder,
-                                 }).FirstOrDefault();
+                var file = _mediaRepository.GetFile(mediaItem.Folder, $"{mediaItem.VersionId}{mediaItem.Extension}");
 
-                if (mediaItem is not null)
+                if (file is not null)
                 {
-                    var file = _mediaRepository.GetFile(mediaItem.Folder, $"{mediaItem.VersionId}{mediaItem.Extension}");
-
-                    if (file is not null)
+                    return new MediaFileServiceModel
                     {
-                        return new MediaFileServiceModel
-                        {
-                            Id = mediaItem.Id,
-                            Filename = $"{mediaItem.Filename}{mediaItem.Extension}",
-                            ContentType = mediaItem.ContentType,
-                            File = file
-                        };
-                    }
+                        Id = mediaItem.Id,
+                        Filename = $"{mediaItem.Filename}{mediaItem.Extension}",
+                        ContentType = mediaItem.ContentType,
+                        File = file
+                    };
                 }
             }
 
             return default;
+        }
+
+        public async Task<MediaFileStreamServiceModel> GetFileStreamAsync(Guid? mediaId, CancellationToken cancellationToken)
+        {
+            var mediaItem = GetLatestFileItem(mediaId);
+
+            if (mediaItem is not null)
+            {
+                var stream = await _mediaRepository.GetFileStreamAsync(mediaItem.Folder, $"{mediaItem.VersionId}{mediaItem.Extension}", cancellationToken);
+
+                if (stream is not null)
+                {
+                    return new MediaFileStreamServiceModel
+                    {
+                        Id = mediaItem.Id,
+                        Filename = $"{mediaItem.Filename}{mediaItem.Extension}",
+                        ContentType = mediaItem.ContentType,
+                        Stream = stream
+                    };
+                }
+            }
+
+            return default;
+        }
+
+        private MediaFileItemServiceModel GetLatestFileItem(Guid? mediaId)
+        {
+            if (mediaId.HasValue is false)
+            {
+                return default;
+            }
+
+            return (from m in _context.MediaItems
+                    join mv in _context.MediaItemVersions on m.Id equals mv.MediaItemId
+                    where m.Id == mediaId.Value && m.IsActive == true && mv.IsActive && m.IsProtected == false
+                    orderby mv.Version descending
+                    select new MediaFileItemServiceModel
+                    {
+                        Id = m.Id,
+                        VersionId = mv.Id,
+                        ContentType = mv.MimeType,
+                        Filename = mv.Filename,
+                        Extension = mv.Extension,
+                        Folder = mv.Folder,
+                    }).FirstOrDefault();
         }
 
         public PagedResults<IEnumerable<MediaItemServiceModel>> GetMediaItemsByIds(GetMediaItemsByIdsServiceModel model)
@@ -412,38 +456,68 @@ namespace Media.Api.Services.Media
 
         public MediaFileServiceModel GetFileVersion(Guid? versionId)
         {
-            if (versionId.HasValue)
+            var mediaItemVersion = GetFileVersionItem(versionId);
+
+            if (mediaItemVersion is not null)
             {
-                var mediaItemVersion = (from mv in _context.MediaItemVersions
-                                          join m in _context.MediaItems on mv.MediaItemId equals m.Id
-                                          where mv.Id == versionId && m.IsProtected == false
-                                          select new MediaFileItemServiceModel
-                                          {
-                                              Id = mv.Id,
-                                              ContentType = mv.MimeType,
-                                              Filename = mv.Filename,
-                                              Extension = mv.Extension,
-                                              Folder = mv.Folder
-                                          }).FirstOrDefault();
+                var file = _mediaRepository.GetFile(mediaItemVersion.Folder, $"{mediaItemVersion.Id}{mediaItemVersion.Extension}");
 
-                if (mediaItemVersion is not null)
+                if (file is not null)
                 {
-                    var file = _mediaRepository.GetFile(mediaItemVersion.Folder, $"{mediaItemVersion.Id}{mediaItemVersion.Extension}");
-
-                    if (file is not null)
+                    return new MediaFileServiceModel
                     {
-                        return new MediaFileServiceModel
-                        {
-                            Id = mediaItemVersion.Id,
-                            Filename = $"{mediaItemVersion.Filename}{mediaItemVersion.Extension}",
-                            ContentType = mediaItemVersion.ContentType,
-                            File = file
-                        };
-                    }
+                        Id = mediaItemVersion.Id,
+                        Filename = $"{mediaItemVersion.Filename}{mediaItemVersion.Extension}",
+                        ContentType = mediaItemVersion.ContentType,
+                        File = file
+                    };
                 }
             }
 
             return default;
+        }
+
+        public async Task<MediaFileStreamServiceModel> GetFileVersionStreamAsync(Guid? versionId, CancellationToken cancellationToken)
+        {
+            var mediaItemVersion = GetFileVersionItem(versionId);
+
+            if (mediaItemVersion is not null)
+            {
+                var stream = await _mediaRepository.GetFileStreamAsync(mediaItemVersion.Folder, $"{mediaItemVersion.Id}{mediaItemVersion.Extension}", cancellationToken);
+
+                if (stream is not null)
+                {
+                    return new MediaFileStreamServiceModel
+                    {
+                        Id = mediaItemVersion.Id,
+                        Filename = $"{mediaItemVersion.Filename}{mediaItemVersion.Extension}",
+                        ContentType = mediaItemVersion.ContentType,
+                        Stream = stream
+                    };
+                }
+            }
+
+            return default;
+        }
+
+        private MediaFileItemServiceModel GetFileVersionItem(Guid? versionId)
+        {
+            if (versionId.HasValue is false)
+            {
+                return default;
+            }
+
+            return (from mv in _context.MediaItemVersions
+                    join m in _context.MediaItems on mv.MediaItemId equals m.Id
+                    where mv.Id == versionId && m.IsProtected == false
+                    select new MediaFileItemServiceModel
+                    {
+                        Id = mv.Id,
+                        ContentType = mv.MimeType,
+                        Filename = mv.Filename,
+                        Extension = mv.Extension,
+                        Folder = mv.Folder
+                    }).FirstOrDefault();
         }
         
         public async Task CreateFileChunkAsync(CreateFileChunkServiceModel model)

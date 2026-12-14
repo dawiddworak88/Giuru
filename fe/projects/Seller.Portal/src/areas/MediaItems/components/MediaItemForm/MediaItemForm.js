@@ -100,7 +100,8 @@ const MediaItemForm = (props) => {
                                 saveMediaUrl={props.saveMediaUrl} 
                                 accept={{
                                     "image/*": [".png", ".jpg", ".webp"],
-                                    "application/*": [".pdf", ".docx", ".doc", ".zip"]
+                                    "application/*": [".pdf", ".docx", ".doc", ".zip"],
+                                    "model/gltf-binary": [".glb"]
                                 }}/>
                         </div>
                         {props.versions && props.versions.length > 0 &&
