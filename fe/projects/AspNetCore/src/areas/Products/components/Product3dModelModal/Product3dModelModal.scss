@@ -1,0 +1,64 @@
+.modal-3d-model {
+  &.MuiDialog-paper {
+    padding: 0.5rem;
+    margin: 1rem;
+    max-width: 100%;
+
+    @media only screen and (min-width: $tablet) {
+      padding: 1.5rem;
+    }
+  }
+
+  &__wrapper {
+    position: relative;
+    width: 89vw;
+    height: 50vh;
+
+    @media only screen and (min-width: $tablet) {
+      width: 80vw;
+      height: 60vh;
+    }
+
+    @media only screen and (min-width: $desktop) {
+      width: 75vw;
+      height: 75vh;
+    }
+  }
+
+  &__model-viewer {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  &__status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem;
+    background-color: $white;
+    text-align: center;
+  }
+
+  &__status-text {
+    color: black;
+  }
+
+  & &__close-button {
+    position: absolute;
+    color: black;
+    top: 0.5rem;
+    right: 0.5rem;
+    min-width: 0;
+    padding: 0.2rem;
+
+    @media only screen and (min-width: $tablet) {
+      top: 1.5rem;
+      right: 1.5rem;
+    }
+  }
+}

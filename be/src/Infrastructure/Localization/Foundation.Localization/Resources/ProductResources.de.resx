@@ -330,4 +330,10 @@
   <data name="ProductModels3DLabel" xml:space="preserve">
     <value>3D-Modell</value>
   </data>
+  <data name="Visualization3d" xml:space="preserve">
+    <value>3D-Visualisierung ansehen</value>
+  </data>
+  <data name="Model3dLoadError" xml:space="preserve">
+    <value>Das 3D-Modell konnte nicht geladen werden. Bitte versuchen Sie es später erneut.</value>
+  </data>
 </root>

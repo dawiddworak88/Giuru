@@ -18,6 +18,13 @@ module.exports = {
   },
 
   webpackFinal: async (config) => {
+    // Files in fe/shared sit outside this package, so bare imports such as "react"
+    // must be resolved from this project's node_modules (same as webpack.config.js).
+    config.resolve.modules = [
+      path.resolve(__dirname, "../node_modules"),
+      "node_modules",
+    ];
+
     config.module.rules.push({
       test: /\.(scss|sass)$/,
       use: [

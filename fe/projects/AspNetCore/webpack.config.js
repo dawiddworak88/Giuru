@@ -28,7 +28,8 @@ module.exports = {
     output: {
         publicPath: "/dist/js/",
         path: path.resolve(__dirname, "../../../be/src/Project/Web/Buyer/Buyer.Web/wwwroot/dist/js"),
-        filename: "[name].js"
+        filename: "[name].js",
+        chunkFilename: "[name].[contenthash].js"
     },
     resolve: {
         extensions: [".js", ".jsx"],
