@@ -476,6 +476,8 @@ function ProductDetail(props) {
                         modelSrc={model3D.mediaSrc}
                         modelAlt={model3D.mediaAlt}
                         closeLabel={props.closeLabel}
+                        loadingLabel={props.loadingLabel}
+                        loadErrorText={props.model3dLoadErrorText}
                     />
                 }
             </div>

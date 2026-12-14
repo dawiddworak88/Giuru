@@ -333,4 +333,7 @@
   <data name="Visualization3d" xml:space="preserve">
     <value>Zobacz wizualizację 3D</value>
   </data>
+  <data name="Model3dLoadError" xml:space="preserve">
+    <value>Nie udało się wczytać modelu 3D. Spróbuj ponownie później.</value>
+  </data>
 </root>

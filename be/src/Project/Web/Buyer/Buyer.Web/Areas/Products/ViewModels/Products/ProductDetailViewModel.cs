@@ -57,6 +57,8 @@ namespace Buyer.Web.Areas.Products.ViewModels.Products
         public string CopyToClipboardText { get; set; }
         public string Visualization3dText { get; set; }
         public string CloseLabel { get; set; }
+        public string LoadingLabel { get; set; }
+        public string Model3dLoadErrorText { get; set; }
         public int? MaxAllowedOrderQuantity { get; set; }
         public string MaxAllowedOrderQuantityErrorMessage { get; set; }
         public SuccessAddProductToBasketViewModel ToastSuccessAddProductToBasket { get; set; }

@@ -244,6 +244,8 @@ var productDetail = {
   copiedText: "Copied",
   visualization3dText: "See the 3D visualization",
   closeLabel: "Close",
+  loadingLabel: "Loading in progress",
+  model3dLoadErrorText: "The 3D model could not be loaded. Please try again later.",
   toastSuccessAddProductToBasket: {
     title: "Success added product to basket",
     basketUrl: "#",
@@ -252,7 +254,7 @@ var productDetail = {
   models3D: [
     {
       mediaAlt: "Model 3D",
-      mediaSrc: "https://media-test.eltap.com/api/v1/Files/eda70773-e0fb-4b1f-ec25-08ded12c6cc3",
+      mediaSrc: "https://media-test.eltap.com/api/v1/files/55aaba9a-d32a-4a4e-a5fd-08df56c3b1e7",
       mimeType: "model/gltf-binary",
       sources: null
     }

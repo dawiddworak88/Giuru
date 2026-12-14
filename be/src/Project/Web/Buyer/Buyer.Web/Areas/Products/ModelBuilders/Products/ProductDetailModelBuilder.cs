@@ -153,6 +153,8 @@ namespace Buyer.Web.Areas.Products.ModelBuilders.Products
                 CopyToClipboardText = _globalLocalizer.GetString("CopyToClipboardText"),
                 Visualization3dText = _productLocalizer.GetString("Visualization3d"),
                 CloseLabel = _globalLocalizer.GetString("Close"),
+                LoadingLabel = _globalLocalizer.GetString("LoadingLabel"),
+                Model3dLoadErrorText = _productLocalizer.GetString("Model3dLoadError"),
                 GetProductPriceUrl = _linkGenerator.GetPathByAction("GetPrice", "ProductsApi", new { Area = "Products", culture = CultureInfo.CurrentUICulture.Name }),
                 MinOrderQuantityErrorMessage = _globalLocalizer.GetString("MinOrderQuantity"),
                 IsDiscountCodeEnabled = _options.Value.IsGrulaConfigured
